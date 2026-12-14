@@ -1222,6 +1222,29 @@ describe('EaViewsPage - Scenario switching (Phase 5A)', () => {
     expect(screen.getByText('Tech K')).toBeInTheDocument(); // Target A's column present instead
   });
 
+  // Live report: long row and column names were cut to one line with an
+  // ellipsis, so a goal or KPI could not be read. Names now wrap in full
+  // and keep the full name as a tooltip.
+  it('Matrix row and column names wrap in full instead of being cut with an ellipsis', async () => {
+    const matrixEligibility = { eligible: [{ visualization: 'MATRIX', eligible: true, score: 0.9, reasons: [], recommendedConfig: { rowType: 'BusinessCapability', columnType: 'TechComponent', relationMode: 'PATH', path: [{ from: 'BusinessCapability', relationship: 'supported_by', to: 'Application' }, { from: 'Application', relationship: 'hosted_on', to: 'TechComponent' }] } }], ineligible: [] };
+    mockFetch({
+      '/ea-views/stats': {}, '/ea-views': [{ id: 'v1', name: 'Matrix Scenario View', visualization: 'MATRIX', status: 'PUBLISHED', architectureState: 'CURRENT' }],
+      '/ea-views/scenarios': scenarioList,
+      '/ea-views/v1/dataset': { ...currentResponse, eligibility: matrixEligibility },
+    });
+    render(<EaViewsPage />);
+    await waitFor(() => expect(screen.getAllByText('📋 My Views').length).toBeGreaterThan(0));
+    fireEvent.click(screen.getAllByText('📋 My Views')[0]);
+    fireEvent.click(await screen.findByText('Matrix Scenario View'));
+    const row = await screen.findByText('Capability A');
+    const col = screen.getByText('Tech Y');
+    for (const el of [row, col]) {
+      expect(el).toHaveAttribute('title', el.textContent);
+      expect(el.style.whiteSpace).toBe('normal');
+      expect(el.style.textOverflow).toBe('');
+    }
+  });
+
   // Live bug report fix: the Matrix used to show a fixed 30-row slice
   // with a "Showing X of Y" label but no actual way to page through the
   // rest. Proves real pagination now works: more than 30 row-type

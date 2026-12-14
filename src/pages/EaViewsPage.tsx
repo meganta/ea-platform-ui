@@ -1672,10 +1672,10 @@ function ViewViewer({ api, view: viewProp, onBack, onRefresh }: { api: any, view
           <table style={{ borderCollapse: 'collapse', minWidth: '100%' }}>
             <thead>
               <tr>
-                <th style={{ padding: '8px 12px', background: 'var(--navy-mid)', borderBottom: '1px solid var(--border)', textAlign: 'left', fontSize: 11, color: 'var(--text-dim)', fontWeight: 600, position: 'sticky', left: 0, minWidth: 140 }}>{result.rowType} ↓ / {result.columnType} →</th>
+                <th style={{ padding: '8px 12px', background: 'var(--navy-mid)', borderBottom: '1px solid var(--border)', textAlign: 'start', fontSize: 11, color: 'var(--text-dim)', fontWeight: 600, position: 'sticky', insetInlineStart: 0, minWidth: 180 }}>{result.rowType} ↓ / {result.columnType} →</th>
                 {cols.map((c: any) => (
-                  <th key={c.id} style={{ padding: '6px 10px', background: 'var(--navy-mid)', borderBottom: '1px solid var(--border)', fontSize: 11, fontWeight: 600, color: TYPE_COLOR[c.assetType]||'var(--text)', whiteSpace: 'nowrap', minWidth: 100, maxWidth: 140 }}>
-                    <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
+                  <th key={c.id} style={{ padding: '6px 10px', background: 'var(--navy-mid)', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, fontFamily: 'inherit', textTransform: 'none', textAlign: 'center', color: TYPE_COLOR[c.assetType]||'var(--text)', verticalAlign: 'bottom', minWidth: 110, maxWidth: 170 }}>
+                    <div data-testid="matrix-col-name" title={c.name} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.35 }}>{c.name}</div>
                     <div style={{ fontSize: 10, fontWeight: 400, color: 'var(--text-dim)' }}>{arranged.columnTotals.get(c.id)}</div>
                   </th>
                 ))}
@@ -1685,8 +1685,8 @@ function ViewViewer({ api, view: viewProp, onBack, onRefresh }: { api: any, view
             <tbody>
               {rows.map((r: any, ri: number) => (
                 <tr key={r.id} className={arranged.rowTotals.get(r.id) === 0 ? 'matrix-gap-row' : undefined} style={{ background: ri % 2 === 0 ? 'var(--navy-light)' : 'transparent' }}>
-                  <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, position: 'sticky', left: 0, background: ri % 2 === 0 ? 'var(--navy-light)' : 'var(--navy)', maxWidth: 140 }}>
-                    <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: TYPE_COLOR[r.assetType]||'var(--text)' }}>{r.name}</div>
+                  <td style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)', fontSize: 12, fontWeight: 600, position: 'sticky', insetInlineStart: 0, background: ri % 2 === 0 ? 'var(--navy-light)' : 'var(--navy)', minWidth: 180, maxWidth: 300 }}>
+                    <div data-testid="matrix-row-name" title={r.name} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.4, color: TYPE_COLOR[r.assetType]||'var(--text)' }}>{r.name}</div>
                   </td>
                   {cols.map((c: any) => {
                     const populated = cell(r.id, c.id)
