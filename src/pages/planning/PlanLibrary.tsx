@@ -7,6 +7,7 @@ import {
   DOCUMENT_KINDS, Library, LibraryPlan, PlanDocument, PlanLibraryApi, docDate, docTitle, fileSize, fill, filterLibrary,
   longDate, makePlanLibraryApi, monthLabel, planName, saveBlob, spanOf, timelineMonths,
 } from './planLibraryModel'
+import { PlanCategoryIcon } from './planCategories'
 import './PlanLibrary.css'
 
 const EDIT_ROLES = ['ARCHITECT', 'TENANT_ADMIN', 'SUPERADMIN']
@@ -91,6 +92,7 @@ function PlanCard({ api, plan, year, plansById, canEdit, onOpenPlan, onView, onE
     <article className="pl-plan">
       <header className="pl-plan-head">
         <button className="pl-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? '▾' : (isAR ? '◂' : '▸')}</button>
+        <PlanCategoryIcon code={plan.planType?.code} label={typeName || undefined} />
         <div className="pl-plan-titles">
           <div className="pl-plan-name">{planName(plan, isAR)}</div>
           <div className="pl-muted">{typeName}{plan.periodLabel ? ` · ${plan.periodLabel}` : ''}</div>
