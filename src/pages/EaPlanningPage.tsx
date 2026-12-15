@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import HelpTip from '../components/HelpTip'
 import { useLang } from '../contexts/LangContext'
 import { useAuth } from '../contexts/AuthContext'
+import PlansList from './planning/PlansList'
 import ArchitectureRoadmap from './planning/ArchitectureRoadmap'
 import PlanLibrary, { PlanDocumentsCard, PlanTimeline } from './planning/PlanLibrary'
 import { ACTIVITY_STATUSES, longDate } from './planning/planLibraryModel'
@@ -88,7 +89,7 @@ export default function EaPlanningPage() {
       <div style={S.content}>
         {tab === 'dashboard' && <DashboardTab dashboard={dashboard} onOpenPlans={() => setTab('plans')} />}
         {tab === 'library' && <PlanLibrary onOpenPlan={openPlan} />}
-        {tab === 'plans' && <PlansListTab api={api} onOpen={openPlan} />}
+        {tab === 'plans' && <PlansList api={api} onOpen={openPlan} />}
         {tab === 'roadmap' && <RoadmapTab api={api} t={t} />}
         {tab === 'target' && <ArchitectureRoadmap />}
       </div>
@@ -208,51 +209,6 @@ function DashboardTab({ dashboard, onOpenPlans }: { dashboard: any, onOpenPlans:
         </div>
       </div>
       <button style={{ ...S.btn(), marginTop: 16 }} onClick={onOpenPlans}>View All Plans →</button>
-    </div>
-  )
-}
-
-// ── Plans List ───────────────────────────────────────────────────────────────
-function PlansListTab({ api, onOpen }: { api: any, onOpen: (id: string) => void }) {
-  const [plans, setPlans] = useState<any[]>([])
-  const [statusFilter, setStatusFilter] = useState('')
-
-  const load = useCallback(() => {
-    const q = statusFilter ? `?status=${statusFilter}` : ''
-    api.get(`/ea-planning/plans${q}`).then((d: any) => setPlans(Array.isArray(d) ? d : []))
-  }, [api, statusFilter])
-  useEffect(() => { load() }, [load])
-
-  const remove = async (e: React.MouseEvent, id: string) => { e.stopPropagation(); if (!window.confirm('Delete this plan?')) return; await api.del(`/ea-planning/plans/${id}`); load() }
-
-  return (
-    <div>
-      <div style={{ marginBottom: 16 }}>
-        <select style={{ ...S.input, width: 200, marginBottom: 0 }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="">All Statuses</option>
-          {Object.keys(STATUS_COLOR).map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-      </div>
-      {plans.length === 0 ? (
-        <div style={{ ...S.card, textAlign: 'center', color: 'var(--text-dim)', padding: 40 }}>No plans found.</div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {plans.map(p => (
-            <div key={p.id} style={{ ...S.card, marginBottom: 0, display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' }} onClick={() => onOpen(p.id)}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{p.nameEn}</div>
-                <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 3 }}>{p.planType?.nameEn} · {p.periodLabel || 'No period set'} · {FREQ_LABEL[p.frequency] || p.frequency}</div>
-              </div>
-              <div style={{ width: 80 }}>
-                <div style={{ height: 6, background: 'var(--navy)', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: `${p.progressPct || 0}%`, height: '100%', background: 'var(--accent)' }} /></div>
-                <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 2, textAlign: 'center' }}>{p.progressPct || 0}%</div>
-              </div>
-              <span style={S.badge(STATUS_COLOR[p.status])}>{p.status}</span>
-              <button style={{ ...S.btn('danger'), fontSize: 11 }} onClick={e => remove(e, p.id)}>Delete</button>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
