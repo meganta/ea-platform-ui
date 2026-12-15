@@ -3,6 +3,8 @@ import HelpTip from '../components/HelpTip'
 import { useLang } from '../contexts/LangContext'
 import { useAuth } from '../contexts/AuthContext'
 import ArchitectureRoadmap from './planning/ArchitectureRoadmap'
+import PlanLibrary, { PlanDocumentsCard, PlanTimeline } from './planning/PlanLibrary'
+import { ACTIVITY_STATUSES, longDate } from './planning/planLibraryModel'
 
 const API = process.env.REACT_APP_API_URL || 'https://archmindworks.com/api/v1'
 
@@ -47,7 +49,12 @@ export default function EaPlanningPage() {
   const { hasPermission } = useAuth()
   const canTarget = hasPermission('Roadmap.View')
   // ?tab=target opens the enterprise roadmap directly (dashboard, Architecture Health and Copilot link here).
-  const [tab, setTab] = useState<'dashboard'|'plans'|'roadmap'|'target'>(() => (canTarget && new URLSearchParams(window.location.search).get('tab') === 'target' ? 'target' : 'dashboard'))
+  // ?tab=library opens the plans & reports library.
+  const [tab, setTab] = useState<'dashboard'|'library'|'plans'|'roadmap'|'target'>(() => {
+    const q = new URLSearchParams(window.location.search).get('tab')
+    if (canTarget && q === 'target') return 'target'
+    return q === 'library' ? 'library' : 'dashboard'
+  })
   const [dashboard, setDashboard] = useState<any>(null)
   const [planTypes, setPlanTypes] = useState<any[]>([])
   const [selected, setSelected] = useState<any>(null)
@@ -73,12 +80,14 @@ export default function EaPlanningPage() {
       </div>
       <div style={S.tabs}>
         <button style={S.tab(tab === 'dashboard')} onClick={() => setTab('dashboard')}>📊 Dashboard</button>
+        <button style={S.tab(tab === 'library')} onClick={() => setTab('library')}>{t('planlib.tab')}</button>
         {canTarget && <button style={S.tab(tab === 'target')} onClick={() => setTab('target')}>{t('roadmap.tab')}</button>}
         <button style={S.tab(tab === 'plans')} onClick={() => setTab('plans')}>📋 All Plans</button>
         <button style={S.tab(tab === 'roadmap')} onClick={() => setTab('roadmap')}>{t('planning.tab_roadmap')}</button>
       </div>
       <div style={S.content}>
         {tab === 'dashboard' && <DashboardTab dashboard={dashboard} onOpenPlans={() => setTab('plans')} />}
+        {tab === 'library' && <PlanLibrary onOpenPlan={openPlan} />}
         {tab === 'plans' && <PlansListTab api={api} onOpen={openPlan} />}
         {tab === 'roadmap' && <RoadmapTab api={api} t={t} />}
         {tab === 'target' && <ArchitectureRoadmap />}
@@ -360,9 +369,14 @@ function AssetLinkControl({ item, isPicking, onStartPick, onPick, onCancelPick, 
 
 // ── Plan Detail ──────────────────────────────────────────────────────────────
 function PlanDetail({ api, plan, onBack, onRefresh }: { api: any, plan: any, onBack: () => void, onRefresh: () => void }) {
-  const { t } = useLang()
+  const { t, isAR } = useLang()
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<any>({ ...plan })
+  const [planOptions, setPlanOptions] = useState<Array<{ id: string; name: string }>>([])
+  useEffect(() => {
+    api.get('/ea-planning/plans').then((list: any) => setPlanOptions(Array.isArray(list) ? list.map((p: any) => ({ id: p.id, name: (isAR ? p.nameAr || p.nameEn : p.nameEn) || '' })) : [])).catch(() => setPlanOptions([]))
+  }, [api, isAR])
+  const dayOf = (d?: string | null) => (d ? String(d).slice(0, 10) : '')
   const [saving, setSaving] = useState(false)
   const [scenarios, setScenarios] = useState<any[]>([])
   const [scenarioPick, setScenarioPick] = useState('')
@@ -395,6 +409,8 @@ function PlanDetail({ api, plan, onBack, onRefresh }: { api: any, plan: any, onB
         nameEn: form.nameEn, nameAr: form.nameAr, status: form.status, frequency: form.frequency,
         periodLabel: form.periodLabel, owner: form.owner, objectives: form.objectives, scope: form.scope,
         notes: form.notes, progressPct: form.progressPct,
+        version: form.version || '', issuedAt: dayOf(form.issuedAt), approvedAt: dayOf(form.approvedAt),
+        approvedBy: form.approvedBy || '', preparedBy: form.preparedBy || '',
         activities: form.activities, deliverables: form.deliverables, kpis: form.kpis, risks: form.risks,
       })
       setEditing(false); onRefresh()
@@ -435,6 +451,7 @@ function PlanDetail({ api, plan, onBack, onRefresh }: { api: any, plan: any, onB
         <button style={{ ...S.btn(), padding: '6px 12px' }} onClick={onBack}>← Back</button>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 18, fontWeight: 700 }}>{plan.nameEn}</div>
+          {plan.nameAr && <div dir="rtl" style={{ fontSize: 14, color: 'var(--text-dim)' }}>{plan.nameAr}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
             <span style={S.badge(STATUS_COLOR[plan.status])}>{plan.status}</span>
             <span style={S.badge('#7f8c8d')}>{plan.planType?.nameEn}</span>
@@ -470,6 +487,25 @@ function PlanDetail({ api, plan, onBack, onRefresh }: { api: any, plan: any, onB
         </div>
 
         <div style={S.card}>
+          <div style={{ ...S.label, display: 'flex', alignItems: 'center' }}>{t('planlib.documents')}<HelpTip text={t('planlib.form.dates_help')} /></div>
+          <div className="pl-facts">
+            {([['version', 'planlib.version'], ['issuedAt', 'planlib.issued'], ['approvedAt', 'planlib.approved'], ['approvedBy', 'planlib.approved_by'], ['preparedBy', 'planlib.prepared_by'], ['periodLabel', 'planlib.period']] as const).map(([key, label]) => {
+              const isDate = key === 'issuedAt' || key === 'approvedAt'
+              return (
+                <div key={key} style={{ minWidth: 150 }}>
+                  <label htmlFor={`plan-${key}`} style={{ fontSize: 11, color: 'var(--text-dim)' }}>{t(label)}</label>
+                  {editing
+                    ? <input id={`plan-${key}`} style={{ ...S.input, marginBottom: 0 }} type={isDate ? 'date' : 'text'} value={isDate ? dayOf(form[key]) : form[key] || ''} onChange={e => setForm((f: any) => ({ ...f, [key]: e.target.value }))} />
+                    : <b id={`plan-${key}`} style={{ fontSize: 13 }}>{(isDate ? longDate(plan[key], isAR) : plan[key]) || '—'}</b>}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <PlanDocumentsCard planId={plan.id} planOptions={planOptions} />
+
+        <div style={S.card}>
           <div style={{ ...S.label, display: 'flex', alignItems: 'center' }}>{t('planning.scenario_title')}<HelpTip text={t('planning.scenario_help')} /></div>
           {linkedScenario ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -500,15 +536,20 @@ function PlanDetail({ api, plan, onBack, onRefresh }: { api: any, plan: any, onB
         {/* Activities */}
         <div style={S.card}>
           <div style={{ fontWeight: 600, marginBottom: 10 }}>Key Activities ({activities.length})</div>
+          {!editing && <PlanTimeline plan={{ years: [], schedule: activities.filter((a: any) => /^\d{4}-\d{2}$/.test(a.start || a.end || '')).map((a: any) => ({ name: a.name, start: a.start || a.end, end: (a.end && a.end >= (a.start || a.end) ? a.end : a.start || a.end), status: String(a.status || 'PLANNED').toUpperCase() })) }} />}
           {activities.map((a: any, i: number) => (
             <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--border)', fontSize: 12 }}>
               {editing ? <>
                 <input style={{ ...S.input, marginBottom: 0, flex: 1 }} value={a.name || ''} onChange={e => updateListItem('activities', i, { name: e.target.value })} placeholder="Activity name" />
                 <select style={{ ...S.input, marginBottom: 0, width: 100 }} value={a.priority || 'MEDIUM'} onChange={e => updateListItem('activities', i, { priority: e.target.value })}>{['HIGH','MEDIUM','LOW'].map(p => <option key={p} value={p}>{p}</option>)}</select>
+                <input aria-label={`${a.name || 'activity'} start month`} type="month" style={{ ...S.input, marginBottom: 0, width: 140 }} value={a.start || ''} onChange={e => updateListItem('activities', i, { start: e.target.value })} />
+                <input aria-label={`${a.name || 'activity'} end month`} type="month" style={{ ...S.input, marginBottom: 0, width: 140 }} value={a.end || ''} onChange={e => updateListItem('activities', i, { end: e.target.value })} />
+                <select aria-label={`${a.name || 'activity'} status`} style={{ ...S.input, marginBottom: 0, width: 120 }} value={a.status || 'PLANNED'} onChange={e => updateListItem('activities', i, { status: e.target.value })}>{ACTIVITY_STATUSES.map(st => <option key={st} value={st}>{t(`planlib.act.${st}`)}</option>)}</select>
                 <button style={{ ...S.btn('danger'), fontSize: 10, padding: '4px 8px' }} onClick={() => removeListItem('activities', i)}>✕</button>
               </> : <>
                 <span style={S.badge(PRIORITY_COLOR[a.priority] || '#7f8c8d')}>{a.priority || 'MEDIUM'}</span>
-                <div style={{ flex: 1 }}>{a.name}{a.timeframe ? ` (${a.timeframe})` : ''}{a.description ? ` — ${a.description}` : ''}</div>
+                <div style={{ flex: 1 }}>{a.name}{a.timeframe ? ` (${a.timeframe})` : ''}{a.start ? ` · ${a.start}${a.end && a.end !== a.start ? ` → ${a.end}` : ''}` : ''}{a.description ? ` — ${a.description}` : ''}</div>
+                {a.status && <span className={`pl-status`} style={{ fontSize: 11 }}>{t(`planlib.act.${a.status}`)}</span>}
                 <AssetLinkControl item={a} field="activities" isPicking={pickingAssetFor?.field === 'activities' && pickingAssetFor?.itemId === a.id}
                   onStartPick={() => setPickingAssetFor({ field: 'activities', itemId: a.id })}
                   onPick={(asset) => linkItemAsset('activities', a.id, asset)}
