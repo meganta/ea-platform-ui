@@ -8,7 +8,7 @@ export const LINK_RULES: Array<[AlignmentLevel, AlignmentLevel]> = [
   ['EA_VALUE', 'EA_GOAL'], ['EA_FUNCTION', 'EA_VALUE'], ['EA_SERVICE', 'EA_FUNCTION'], ['EA_PROCEDURE', 'EA_SERVICE'], ['OP_KPI', 'EA_PROCEDURE'],
 ]
 
-export interface AlignmentNode { key: string; id: string; level: AlignmentLevel; title: string; description?: string; formula?: string; source: { kind: 'STRATEGY_FACT' | 'REPOSITORY'; strategyName?: string; provisional?: boolean } }
+export interface AlignmentNode { key: string; id: string; level: AlignmentLevel; title: string; description?: string; formula?: string; target?: string; source: { kind: 'STRATEGY_FACT' | 'REPOSITORY' | 'WORKBOOK'; strategyName?: string; provisional?: boolean } }
 export interface AlignmentLink { id: string; fromKey: string; toKey: string; fromLevel: AlignmentLevel; toLevel: AlignmentLevel; rationale: string; confidence: number; status: 'PROPOSED' | 'CONFIRMED' | 'REJECTED' | 'FLAGGED'; flagReason?: string | null; fromTitle?: string | null; toTitle?: string | null; note?: string | null }
 export interface AlignmentGap { code: string; key: string; level: AlignmentLevel; title: string }
 export interface AlignmentRun { id: string; status: 'QUEUED' | 'PROCESSING' | 'READY' | 'FAILED'; trigger: string; sources: Record<string, any>; summary?: { kept: number; flagged: number; added: number; rejectedKept: number } | null; warnings: string[]; failureCode?: string | null; createdAt: string; completedAt?: string | null }
@@ -59,6 +59,8 @@ const evidencePath = (kpiId: string, period: string) => `/strategy-alignment/kpi
 export const alignmentApi = {
   latest: (year: number) => call<AlignmentState>(`/strategy-alignment?${q({ year })}`),
   start: () => call<{ id: string; status: string }>('/strategy-alignment/runs', 'POST', {}),
+  /** Records the organization's own alignment workbook as the latest alignment (links confirmed). */
+  importWorkbook: (file: File) => upload<{ id: string; status: string; elements: number; links: number; rows: number }>('/strategy-alignment/import', file),
   decide: (linkId: string, status: 'CONFIRMED' | 'REJECTED' | 'PROPOSED', note?: string) => call(`/strategy-alignment/links/${encodeURIComponent(linkId)}/decision`, 'POST', { status, ...(note ? { note } : {}) }),
   addLink: (fromKey: string, toKey: string, note?: string) => call('/strategy-alignment/links', 'POST', { fromKey, toKey, ...(note ? { note } : {}) }),
   setValue: (nodeKey: string, year: number, period: string, value: string) => call('/strategy-alignment/values', 'POST', { nodeKey, year, period, value }),

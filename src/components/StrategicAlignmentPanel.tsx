@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import HelpTip from './HelpTip'
 import { AlignmentLevel, AlignmentLink, AlignmentNode, AlignmentState, CHAIN_COLUMNS, LINK_RULES, alignmentApi } from '../lib/strategy-alignment'
+import { AlignmentCoverage, AlignmentOverview } from './alignment/AlignmentViews'
 
 type T = (key: string) => string
 const fill = (text: string, values: Record<string, string | number>) => Object.entries(values).reduce((out, [k, v]) => out.split(`{${k}}`).join(String(v)), text)
 const ROLES = ['BUSINESS', 'DIGITAL', 'EA', 'OPERATING_MODEL'] as const
-type View = 'matrix' | 'links' | 'gaps' | 'results'
+type View = 'overview' | 'coverage' | 'matrix' | 'links' | 'gaps' | 'results'
+const VIEWS: View[] = ['overview', 'coverage', 'matrix', 'links', 'gaps', 'results']
+const VIEW_LABEL: Record<View, string> = { overview: 'strategy.align.view.overview', coverage: 'strategy.align.view.coverage', matrix: 'strategy.align.view.matrix_sheet', links: 'strategy.align.view.links', gaps: 'strategy.align.view.gaps', results: 'strategy.align.view.results' }
 
 /**
  * Strategic alignment: business -> digital -> EA goals -> EA value / functions / services / procedures,
@@ -16,12 +19,13 @@ export default function StrategicAlignmentPanel({ t, canPrepare, canReview }: { 
   const thisYear = new Date().getFullYear()
   const [year, setYear] = useState(thisYear)
   const [data, setData] = useState<AlignmentState | null>(null)
-  const [view, setView] = useState<View>('matrix')
+  const [view, setView] = useState<View>('overview')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [note, setNote] = useState('')
+  const [imported, setImported] = useState<{ rows: number; elements: number; links: number } | null>(null)
   const load = useCallback(() => alignmentApi.latest(year).then(setData).catch((e: any) => setError(e.message)), [year])
   useEffect(() => { load() }, [load])
   const status = data?.run?.status
@@ -33,7 +37,8 @@ export default function StrategicAlignmentPanel({ t, canPrepare, canReview }: { 
   const act = async (fn: () => Promise<unknown>) => { setBusy(true); setError(''); try { await fn(); await load() } catch (e: any) { setError(e.message) } finally { setBusy(false) } }
 
   const nodes = useMemo(() => data?.nodes || [], [data])
-  const links = data?.links || []
+  const links = useMemo(() => data?.links || [], [data])
+  const paths = data?.run?.sources?.WORKBOOK?.paths
   const title = (key: string, fallback?: string | null) => nodes.find(n => n.key === key)?.title || fallback || key.split(':').slice(1).join(':')
   const level = (l: AlignmentLevel) => t(`strategy.align.level.${l}`)
   const fromOptions = nodes.filter(n => LINK_RULES.some(([a]) => a === n.level))
@@ -47,18 +52,27 @@ export default function StrategicAlignmentPanel({ t, canPrepare, canReview }: { 
       <div className="panel-actions">
         <label htmlFor="align-year">{t('strategy.align.year')}<select id="align-year" value={year} onChange={e => setYear(Number(e.target.value))}>{[thisYear - 1, thisYear, thisYear + 1].map(y => <option key={y} value={y}>{y}</option>)}</select></label>
         {canPrepare && <button className="primary" disabled={busy || status === 'QUEUED' || status === 'PROCESSING'} onClick={() => act(() => alignmentApi.start())}>{t(data?.run ? 'strategy.align.regenerate' : 'strategy.align.prepare')}</button>}
+        {canReview && <span className="align-import">
+          <label htmlFor="align-import-file" className="button-like">{t('strategy.align.import')}</label>
+          <input id="align-import-file" type="file" accept=".xlsx" disabled={busy} aria-label={t('strategy.align.import_label')} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) act(async () => { setImported(await alignmentApi.importWorkbook(file)); setView('overview') }) }} />
+          <HelpTip text={t('strategy.align.import_help')} />
+        </span>}
         {status === 'READY' && <button disabled={busy} onClick={() => act(() => alignmentApi.export(year))}>{t('strategy.align.export')}</button>}
       </div>
     </div>
     {error && <div role="alert" className="error">{error}</div>}
+    {imported && <p className="align-import-done" role="status">{fill(t('strategy.align.import_done'), imported)}</p>}
     {!data?.run ? <p className="changes-empty">{t('strategy.align.empty')}</p>
       : status === 'QUEUED' || status === 'PROCESSING' ? <p className="changes-empty" role="status">{t('strategy.align.working')}</p>
       : status === 'FAILED' ? <div className="status error"><p>{t('strategy.align.failed')}</p><details><summary>{t('strategy.refresh.technical_details')}</summary><code>{data.run.failureCode}</code></details></div>
       : <>
-        <ul className="align-sources">{ROLES.map(role => { const s = data.run!.sources?.[role]; return <li key={role}><strong>{t(`strategy.align.role.${role}`)}:</strong> {!s ? <span className="impact-note">{t('strategy.align.source.none')}</span> : s.kind === 'REPOSITORY' ? t('strategy.align.source.repository') : <>{s.strategyName}{s.provisional && <span className="align-provisional">{t('strategy.align.provisional')}</span>}</>}{s?.proceduresFrom === 'REPOSITORY' && <span className="impact-note"> · {t('strategy.align.source.ea_unit')}</span>}</li> })}</ul>
+        <ul className="align-sources">{ROLES.map(role => { const s = data.run!.sources?.[role]; return <li key={role}><strong>{t(`strategy.align.role.${role}`)}:</strong> {!s ? <span className="impact-note">{t('strategy.align.source.none')}</span> : s.kind === 'REPOSITORY' ? t('strategy.align.source.repository') : s.kind === 'WORKBOOK' ? <span title={s.fileName ? fill(t('strategy.align.source.workbook_file'), { file: s.fileName }) : undefined}>{t('strategy.align.source.workbook')}</span> : <>{s.strategyName}{s.provisional && <span className="align-provisional">{t('strategy.align.provisional')}</span>}</>}{s?.proceduresFrom === 'REPOSITORY' && <span className="impact-note"> · {t('strategy.align.source.ea_unit')}</span>}</li> })}</ul>
         {data.run.summary && (data.run.summary.kept + data.run.summary.flagged + data.run.summary.rejectedKept) > 0 && <p className="impact-note" role="status">{fill(t('strategy.align.carried'), { kept: data.run.summary.kept, flagged: data.run.summary.flagged, added: data.run.summary.added })}</p>}
         {!!data.run.warnings?.length && <details className="analysis-limits"><summary>{t('strategy.align.notes')} ({data.run.warnings.length})</summary><ul>{data.run.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></details>}
-        <nav className="align-views" aria-label={t('strategy.align.title')}>{(['matrix', 'links', 'gaps', 'results'] as View[]).map(v => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{t(`strategy.align.view.${v}`)}{v === 'gaps' ? ` (${data.gaps?.length || 0})` : v === 'links' ? ` (${links.filter(l => l.status === 'PROPOSED').length})` : ''}</button>)}</nav>
+        <nav className="align-views" aria-label={t('strategy.align.title')}>{VIEWS.map(v => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{t(VIEW_LABEL[v])}{v === 'gaps' ? ` (${data.gaps?.length || 0})` : v === 'links' ? ` (${links.filter(l => l.status === 'PROPOSED').length})` : ''}</button>)}</nav>
+
+        {view === 'overview' && <AlignmentOverview t={t} nodes={nodes} links={links} paths={paths} gaps={data.gaps?.length || 0} />}
+        {view === 'coverage' && <AlignmentCoverage t={t} nodes={nodes} links={links} paths={paths} />}
 
         {view === 'matrix' && <div className="impact-table-wrap align-matrix"><table>
           <thead><tr>{CHAIN_COLUMNS.map(c => <th key={c} scope="col">{level(c)}</th>)}</tr></thead>
