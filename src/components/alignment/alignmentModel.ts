@@ -53,7 +53,8 @@ export function usablePaths(paths: AlignmentPath[] | undefined, nodes: Alignment
 export function goalStories(nodes: AlignmentNode[], links: AlignmentLink[], rawPaths?: AlignmentPath[]): GoalStory[] {
   const { get, into, outOf } = index(nodes, links)
   const paths = usablePaths(rawPaths, nodes)
-  const goals = nodes.filter(n => n.level === 'EA_GOAL').sort(byCode)
+  // Goals keep the order the strategy (or workbook) gives them: G1..G7 before the enablers E1, E2.
+  const goals = nodes.filter(n => n.level === 'EA_GOAL')
   return goals.map(goal => {
     const rows = paths.filter(p => p.EA_GOAL?.includes(goal.key))
     if (rows.length) {
@@ -100,7 +101,7 @@ export interface CoverageMatrix {
 export function coverageMatrix(nodes: AlignmentNode[], links: AlignmentLink[], rawPaths?: AlignmentPath[]): CoverageMatrix {
   const { into, outOf } = index(nodes, links)
   const paths = usablePaths(rawPaths, nodes)
-  const goals = nodes.filter(n => n.level === 'EA_GOAL').sort(byCode)
+  const goals = nodes.filter(n => n.level === 'EA_GOAL')
   const services = nodes.filter(n => n.level === 'EA_SERVICE').sort(byCode)
   const reach = new Map<string, Set<string>>()
   for (const s of services) {
