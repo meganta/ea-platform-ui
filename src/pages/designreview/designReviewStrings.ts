@@ -131,7 +131,6 @@ export const DR_TRANSLATIONS: Record<string, Entry> = {
   'dr.col.mitigation': e('Mitigation', 'المعالجة'),
   'dr.sec.recs': e('Recommendations', 'التوصيات'),
   'dr.col.recommendation': e('Recommendation', 'التوصية'),
-  'dr.col.group': e('Group', 'المجموعة'),
   'dr.col.closes': e('Closes gaps', 'تعالج الفجوات'),
   'dr.closes_ph': e('e.g. G1, G3', 'مثال: G1, G3'),
   'dr.sec.next': e('Next steps', 'الخطوات التالية'),
