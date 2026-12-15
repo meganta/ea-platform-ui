@@ -16,6 +16,7 @@ describe('planLibraryModel', () => {
     const ar = longDate('2025-12-15T00:00:00.000Z', true)
     expect(ar).toContain('2025')
     expect(ar).toMatch(/[؀-ۿ]/)
+    expect(longDate('2025-01-01T00:00:00.000Z', false)).toBe('January 2025')
     expect(longDate(null, false)).toBe('')
     expect(longDate('nonsense', false)).toBe('')
   })

@@ -55,6 +55,7 @@ describe('PlanLibrary', () => {
     expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '2024' })).toBeInTheDocument()
     expect(screen.getAllByText('10 January 2025').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/15 December 2025/).length).toBeGreaterThan(0)
     expect(screen.getByText('86%', { selector: 'b' })).toBeInTheDocument()
     expect(screen.getByText('Communication plan report 2025')).toBeInTheDocument()
     expect(screen.getByText('Capability maturity 2024')).toBeInTheDocument()

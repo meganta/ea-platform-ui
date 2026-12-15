@@ -71,7 +71,7 @@ export const PLAN_LIBRARY_TRANSLATIONS: Record<string, { EN: string; AR: string 
   'planlib.form.language': { EN: 'Language', AR: 'اللغة' },
   'planlib.form.achievement': { EN: 'Achievement stated in the report (%)', AR: 'نسبة الإنجاز المذكورة في التقرير (%)' },
   'planlib.form.summary': { EN: 'Summary', AR: 'ملخص' },
-  'planlib.form.dates_help': { EN: 'Use the dates written in the document. They decide where it appears on the timeline.', AR: 'استخدم التواريخ المكتوبة في الوثيقة، فهي تحدد موقعها على الخط الزمني.' },
+  'planlib.form.dates_help': { EN: 'Use the dates written in the document; they decide where it appears on the timeline. When the document gives only a month, enter the 1st of that month: it is shown as month and year.', AR: 'استخدم التواريخ المكتوبة في الوثيقة، فهي تحدد موقعها على الخط الزمني. إذا ذكرت الوثيقة الشهر فقط فأدخل اليوم الأول منه، وسيُعرض بالشهر والسنة.' },
   'planlib.form.save': { EN: 'Save', AR: 'حفظ' },
   'planlib.form.saving': { EN: 'Saving…', AR: 'جارٍ الحفظ…' },
   'planlib.form.cancel': { EN: 'Cancel', AR: 'إلغاء' },

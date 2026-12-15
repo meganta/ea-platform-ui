@@ -57,12 +57,16 @@ export function fill(text: string, vars: Record<string, string | number | null |
   return text.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '').toString())
 }
 
-/** A document date written out ("15 December 2025" / "15 ديسمبر 2025", Latin digits), or '' when none. */
+/**
+ * A document date written out ("15 December 2025" / "15 ديسمبر 2025", Latin digits), or '' when none.
+ * Plan documents are often dated by month only; such dates are recorded as the 1st and shown as month and year.
+ */
 export function longDate(d: string | null | undefined, isAR: boolean): string {
   if (!d) return ''
   const x = new Date(d)
   if (Number.isNaN(x.getTime())) return ''
-  return new Intl.DateTimeFormat(isAR ? 'ar-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(x)
+  const monthOnly = x.getUTCDate() === 1
+  return new Intl.DateTimeFormat(isAR ? 'ar-u-ca-gregory-nu-latn' : 'en-GB', { ...(monthOnly ? {} : { day: 'numeric' as const }), month: 'long', year: 'numeric', timeZone: 'UTC' }).format(x)
 }
 
 /** The date a document is shown with: issued, else approved. */
