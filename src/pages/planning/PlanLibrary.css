@@ -62,7 +62,7 @@
 .pl-act-IN_PROGRESS { background: #3498db; }
 .pl-act-DELAYED { background: #e67e22; }
 .pl-act-PLANNED { background: #7f8c8d; }
-.pl-act-CANCELLED { background: #4b4b4b; }
+.pl-act-CANCELLED { background: repeating-linear-gradient(45deg, #c0392b, #c0392b 4px, #e8a39b 4px, #e8a39b 8px); }
 .pl-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--text-dim); margin-top: 6px; }
 .pl-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 4px; vertical-align: middle; }
 .pl-overlay { position: fixed; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
