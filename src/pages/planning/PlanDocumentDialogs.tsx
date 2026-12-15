@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { ReactElement, useEffect, useMemo, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import HelpTip from '../../components/HelpTip'
 import { DOCUMENT_KINDS, PlanDocument, PlanLibraryApi, docTitle, fill, longDate, saveBlob, uploadForm } from './planLibraryModel'
@@ -134,7 +134,7 @@ export function DocumentForm({ api, plans, doc, defaultPlanId, onClose, onSaved 
     }
   }
 
-  const field = (id: string, label: string, input: JSX.Element) => (
+  const field = (id: string, label: string, input: ReactElement) => (
     <div className="pl-field"><label htmlFor={id}>{label}</label>{input}</div>
   )
 
