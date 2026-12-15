@@ -118,6 +118,7 @@ export default function Layout() {
     { to: '/copilot', label: t('nav.copilot'), icon: '💬', permission: 'AIArchitect.Use' },
     { to: '/governance', label: '🏛 Governance', icon: '', permission: 'Reviews.View' },
     { to: '/design-reviews', label: '📐 ' + t('nav.designreview'), icon: '', permission: 'DesignReview.View' },
+    { to: '/ea-services', label: '🛎 ' + t('nav.easvc'), icon: '', permission: 'EaServices.Request' },
     { to: '/decision-evaluation', label: '⚖ ' + (locale === 'AR' ? 'القرار والتقييم' : 'Decision & Evaluation'), icon: '', permission: 'DecisionEvaluation.ViewAssessments' },
     { to: '/my-surveys', label: '📝 ' + (locale === 'AR' ? 'استبياناتي' : 'My Surveys'), icon: '', permission: 'Surveys.Respond' },
     { to: '/business-capabilities', label: '🧱 ' + (locale === 'AR' ? 'قدرات الأعمال' : 'Business Capabilities'), icon: '', permission: 'BusinessCapability.View' },
