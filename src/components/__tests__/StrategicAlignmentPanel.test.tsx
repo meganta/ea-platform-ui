@@ -5,7 +5,7 @@ import { alignmentApi } from '../../lib/strategy-alignment'
 
 jest.mock('../../lib/strategy-alignment', () => ({
   ...jest.requireActual('../../lib/strategy-alignment'),
-  alignmentApi: { latest: jest.fn(), start: jest.fn(), decide: jest.fn(), addLink: jest.fn(), setValue: jest.fn(), export: jest.fn(), units: jest.fn(), kpis: jest.fn(), tracking: jest.fn(), measure: jest.fn(), comment: jest.fn(), addEvidenceLink: jest.fn(), addEvidenceFile: jest.fn(), downloadEvidence: jest.fn(), removeEvidence: jest.fn(), report: jest.fn(), exportReport: jest.fn(), setStrategyType: jest.fn() },
+  alignmentApi: { latest: jest.fn(), start: jest.fn(), importWorkbook: jest.fn(), decide: jest.fn(), addLink: jest.fn(), setValue: jest.fn(), export: jest.fn(), units: jest.fn(), kpis: jest.fn(), tracking: jest.fn(), measure: jest.fn(), comment: jest.fn(), addEvidenceLink: jest.fn(), addEvidenceFile: jest.fn(), downloadEvidence: jest.fn(), removeEvidence: jest.fn(), report: jest.fn(), exportReport: jest.fn(), setStrategyType: jest.fn() },
 }))
 const api = alignmentApi as jest.Mocked<typeof alignmentApi>
 const t = (key: string) => key
@@ -39,6 +39,7 @@ describe('Strategic alignment panel', () => {
     expect(screen.getByText('strategy.align.provisional')).toBeInTheDocument()
     expect(screen.getByText('strategy.align.source.repository')).toBeInTheDocument()
     expect(screen.getByText('strategy.align.carried')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'strategy.align.view.matrix_sheet' }))
     expect(screen.getByRole('columnheader', { name: 'strategy.align.level.OP_KPI' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'Grow employment' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'strategy.align.export' })).toBeInTheDocument()
