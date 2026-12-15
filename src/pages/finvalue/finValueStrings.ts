@@ -170,6 +170,7 @@ export const FINVALUE_TRANSLATIONS: Record<string, Entry> = {
   'fv.source.CONTRACT_DATA': e('Contract data', 'بيانات العقود'),
   'fv.source.GOVERNANCE_FINDING': e('Governance review', 'مراجعة الحوكمة'),
   'fv.source.TECHNOLOGY_RESEARCH': e('Technology research', 'أبحاث التقنية'),
+  'fv.source.SAVINGS_REGISTER': e('Savings register', 'سجل الوفر المالي'),
   'fv.source.MANUAL': e('Entered by a person', 'أدخلها مستخدم'),
   'fv.source.COPILOT': e('Copilot', 'المساعد الذكي'),
   'fv.status.DISCOVERED': e('Discovered', 'مكتشفة'),
@@ -454,6 +455,7 @@ export const FINVALUE_TRANSLATIONS: Record<string, Entry> = {
   'fv.verify.done': e('Recorded.', 'تم التسجيل.'),
 
   // History events
+  'fv.event.IMPORTED': e('Recorded from the savings register', 'سجلت من سجل الوفر المالي'),
   'fv.event.CREATED': e('Created', 'أُنشئت'),
   'fv.event.DISCOVERED': e('Discovered', 'اكتُشفت'),
   'fv.event.UPDATED': e('Updated', 'حُدّثت'),

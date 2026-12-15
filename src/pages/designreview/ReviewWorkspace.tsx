@@ -45,6 +45,7 @@ export default function ReviewWorkspace({ id, onBack }: { id: string; onBack: ()
   const r = review.result
   const editable = review.status === 'READY' && can('Edit')
   const ready = review.status === 'READY' || review.status === 'APPROVED'
+  const imported = r?.source?.kind === 'IMPORTED'
 
   return (
     <>
@@ -52,7 +53,9 @@ export default function ReviewWorkspace({ id, onBack }: { id: string; onBack: ()
       <header className="dr-header">
         <div>
           <h1 className="dr-title">{review.title}</h1>
-          <p className="dr-subtitle">{t(`dr.type.${review.reviewType}`)} · {t('dr.document')}: {review.documentName} · {fill(t('dr.chars'), { n: review.documentChars })}</p>
+          <p className="dr-subtitle">{t(`dr.type.${review.reviewType}`)} · {imported
+            ? <>{fill(t('dr.imported.from'), { source: review.documentName })} · <span dir="ltr">{review.createdAt?.slice(0, 10)}</span></>
+            : <>{t('dr.document')}: {review.documentName} · {fill(t('dr.chars'), { n: review.documentChars })}</>}</p>
         </div>
         <div className="dr-actions">
           <span className={`dr-badge ${review.status === 'FAILED' ? 'dr-bad' : review.status === 'APPROVED' ? 'dr-good' : 'dr-neutral'}`}>{t(`dr.status.${review.status}`)}</span>
@@ -63,12 +66,13 @@ export default function ReviewWorkspace({ id, onBack }: { id: string; onBack: ()
           </>}
           {review.status === 'READY' && can('Approve') && <><button className="btn btn-primary" disabled={!!busy} onClick={() => act('approve', () => designReviewApi.approve(id))}>{t('dr.approve')}</button><HelpTip text={t('dr.approve_help')} /></>}
           {review.status === 'APPROVED' && can('Approve') && <button className="btn btn-secondary" disabled={!!busy} onClick={() => act('reopen', () => designReviewApi.reopen(id))}>{t('dr.reopen')}</button>}
-          {(review.status === 'READY' || review.status === 'FAILED') && can('Run') && <button className="btn btn-secondary" disabled={!!busy} onClick={() => { if (window.confirm(t('dr.rerun_confirm'))) act('rerun', () => designReviewApi.rerun(id)) }}>{t('dr.rerun')}</button>}
+          {(review.status === 'READY' || review.status === 'FAILED') && !imported && can('Run') && <button className="btn btn-secondary" disabled={!!busy} onClick={() => { if (window.confirm(t('dr.rerun_confirm'))) act('rerun', () => designReviewApi.rerun(id)) }}>{t('dr.rerun')}</button>}
           {review.status !== 'APPROVED' && review.status !== 'RUNNING' && can('Edit') && <button className="btn btn-ghost" disabled={!!busy} onClick={() => { if (window.confirm(t('dr.delete_confirm'))) act('delete', () => designReviewApi.remove(id), () => onBack()) }}>{t('dr.delete')}</button>}
         </div>
       </header>
       {notice && <div role={notice.ok ? 'status' : 'alert'} className={notice.ok ? 'dr-ok' : 'dr-error'}>{notice.text}</div>}
       {review.status === 'APPROVED' && <p className="dr-dim">{t('dr.locked')}</p>}
+      {imported && <p className="dr-dim" role="note">{t('dr.imported.note')} <HelpTip text={t('dr.imported.help')} /></p>}
 
       {(review.status === 'RUNNING' || review.status === 'FAILED') && (
         <section className="dr-card" aria-live="polite">
@@ -101,8 +105,8 @@ export default function ReviewWorkspace({ id, onBack }: { id: string; onBack: ()
           )}
           {tab === 'principles' && (
             <>
-              <RatedTable idPrefix="pr" title={t('dr.sec.principles')} nameLabel={t('dr.col.principle')} rows={r.principles} editable={editable} busy={busy === 'save-principles'} onSave={rows => save('principles', rows)} />
-              <RatedTable idPrefix="sd" title={t('dr.sec.standards')} help={t('dr.standards_help')} nameLabel={t('dr.col.standard')} rows={r.standards} editable={editable} busy={busy === 'save-standards'} onSave={rows => save('standards', rows)}
+              <RatedTable idPrefix="pr" title={t('dr.sec.principles')} nameLabel={t('dr.col.principle')} rows={r.principles} showPillar={imported} pillarLabel={t('dr.col.group')} editable={editable} busy={busy === 'save-principles'} onSave={rows => save('principles', rows)} />
+              <RatedTable idPrefix="sd" title={t('dr.sec.standards')} help={t('dr.standards_help')} nameLabel={t('dr.col.standard')} rows={r.standards} showPillar={imported && r.standards.some(x => !!x.pillar)} pillarLabel={t('dr.col.group')} editable={editable} busy={busy === 'save-standards'} onSave={rows => save('standards', rows)}
                 addable={(review.candidates?.standards || []).filter(c => !r.standards.some(s => s.ref === c.ref))} />
             </>
           )}
@@ -225,8 +229,8 @@ function SummaryTab({ review, r, editable, save, busy }: { review: Review; r: Re
   )
 }
 
-function RatedTable({ idPrefix, title, help, nameLabel, rows, showPillar, editable, busy, onSave, addable }: {
-  idPrefix: string; title: string; help?: string; nameLabel: string; rows: RatedRow[]; showPillar?: boolean; editable: boolean; busy: boolean
+function RatedTable({ idPrefix, title, help, nameLabel, rows, showPillar, pillarLabel, editable, busy, onSave, addable }: {
+  idPrefix: string; title: string; help?: string; nameLabel: string; rows: RatedRow[]; showPillar?: boolean; pillarLabel?: string; editable: boolean; busy: boolean
   onSave: (rows: Array<{ ref: string; rating: string; justification: string }>) => void; addable?: Array<{ ref: string; name: string }>
 }) {
   const { t } = useLang()
@@ -237,7 +241,7 @@ function RatedTable({ idPrefix, title, help, nameLabel, rows, showPillar, editab
       view={rows.length === 0 ? <p className="dr-dim">{t('dr.none')}</p> : (
         <div className="dr-table-wrap">
           <table className="dr-table">
-            <thead><tr><th>{nameLabel}</th>{showPillar && <th>{t('dr.col.pillar')}</th>}<th>{t('dr.col.rating')}</th><th>{t('dr.col.justification')}</th></tr></thead>
+            <thead><tr><th>{nameLabel}</th>{showPillar && <th>{pillarLabel || t('dr.col.pillar')}</th>}<th>{t('dr.col.rating')}</th><th>{t('dr.col.justification')}</th></tr></thead>
             <tbody>{rows.map(x => (
               <tr key={x.ref}><td>{x.name}</td>{showPillar && <td>{x.pillar || '—'}</td>}<td><span className={`dr-badge ${ratingClass(x.rating)}`}>{t(`dr.rating.${x.rating}`)}</span></td><td>{x.justification}</td></tr>
             ))}</tbody>
