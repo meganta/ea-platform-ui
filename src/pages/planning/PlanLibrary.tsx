@@ -74,7 +74,7 @@ export function PlanTimeline({ plan }: { plan: Pick<LibraryPlan, 'schedule' | 'y
           ]
         })}
       </div>
-      <div className="pl-legend">{['DONE', 'IN_PROGRESS', 'DELAYED', 'PLANNED'].map(s => <span key={s}><i className={`pl-act-${s}`} />{t(`planlib.act.${s}`)}</span>)}</div>
+      <div className="pl-legend">{['DONE', 'IN_PROGRESS', 'DELAYED', 'PLANNED', 'CANCELLED'].map(s => <span key={s}><i className={`pl-act-${s}`} />{t(`planlib.act.${s}`)}</span>)}</div>
     </div>
   )
 }
@@ -107,12 +107,12 @@ function PlanCard({ api, plan, year, plansById, canEdit, onOpenPlan, onView, onE
           <span>{t('planlib.reported')}</span>
           {plan.reportedAchievementPct !== null
             ? <><div className="pl-bar"><i style={{ width: `${plan.reportedAchievementPct}%` }} /></div><b>{plan.reportedAchievementPct}%</b><small className="pl-muted">{fill(t('planlib.reported_in'), { date: longDate(plan.reportedAt, isAR) })}</small></>
-            : <b className="pl-muted">{t('planlib.no_report')}</b>}
+            : <b className="pl-muted">{t(plan.reports > 0 ? 'planlib.no_pct' : 'planlib.no_report')}</b>}
         </div>
       </div>
       {year !== plan.year && <div className="pl-muted">{fill(t('planlib.continues'), { year: plan.year })}</div>}
       {open && <>
-        {ap.total > 0 && <div className="pl-muted">{fill(t('planlib.activities'), { done: ap.done, progress: ap.inProgress, delayed: ap.delayed, planned: ap.planned })}</div>}
+        {ap.total > 0 && <div className="pl-muted">{fill(t('planlib.activities'), { done: ap.done, progress: ap.inProgress, delayed: ap.delayed, planned: ap.planned })}{ap.cancelled > 0 ? fill(t('planlib.activities_cancelled'), { n: ap.cancelled }) : ''}</div>}
         <PlanTimeline plan={plan} />
         <div className="pl-subhead">{t('planlib.documents')}</div>
         {plan.documents.length
