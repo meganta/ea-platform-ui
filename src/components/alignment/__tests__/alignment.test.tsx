@@ -44,7 +44,7 @@ describe('alignment model', () => {
   })
 
   it('tells each EA goal\'s story from its agreed rows only', () => {
-    const [first, second, third] = goalStories(nodes, links, paths)
+    const [second, third, first] = goalStories(nodes, links, paths) // in the order the strategy gives them
     expect(first.goal).toBe(e2)
     expect(first.agreed).toBe(false)
     expect(first.services).toEqual([])
@@ -113,6 +113,7 @@ describe('alignment views', () => {
   it('draws the services x goals matrix with totals and gaps', () => {
     render(<AlignmentCoverage t={t} nodes={nodes} links={links} paths={paths as any} />)
     expect(screen.getAllByRole('columnheader')).toHaveLength(5)
+    expect(screen.getAllByRole('columnheader')[1]).toHaveTextContent('G1') // source order, enablers last
     expect(screen.getAllByLabelText(/strategy.align.cov.cell/).length).toBeGreaterThan(0)
     expect(screen.getByText('strategy.align.cov.uncovered')).toBeInTheDocument()
     expect(screen.getByText('strategy.align.cov.orphans')).toBeInTheDocument()

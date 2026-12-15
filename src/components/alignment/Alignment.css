@@ -30,7 +30,7 @@
 
 /* Story cards */
 .al-stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 16px; }
-.al-card { background: var(--navy-light); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column; }
+.strategy-refresh .al-card, .al-card { margin: 0; padding: 0; background: var(--navy-light); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column; }
 .al-card > section, .al-card > blockquote { padding: 10px 16px; margin: 0; border-top: 1px solid var(--border); }
 .al-card-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px; background: linear-gradient(135deg, #0369A1, #0B4F7C); color: #fff; }
 .al-card-head h4 { margin: 0; font-size: 16px; line-height: 1.5; color: #fff; }
@@ -71,6 +71,7 @@
 .al-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .al-matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; background: var(--navy-light); }
 .al-matrix { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+.al-matrix th { font-family: var(--font-body); font-size: 12px; text-transform: none; letter-spacing: normal; color: var(--text); }
 .al-matrix th, .al-matrix td { border-bottom: 1px solid var(--border); padding: 8px; text-align: center; vertical-align: middle; }
 .al-matrix thead th { vertical-align: bottom; background: var(--navy-mid); font-weight: 600; }
 .al-matrix thead th:first-child, .al-matrix tbody th, .al-matrix tfoot th { text-align: start; position: sticky; inset-inline-start: 0; background: var(--navy-light); z-index: 1; min-width: 220px; }
