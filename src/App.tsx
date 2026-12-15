@@ -15,6 +15,7 @@ import ArchitectureHealthPage from './pages/ArchitectureHealthPage'
 import FinancialValuePage from './pages/FinancialValuePage'
 import EaDeliverablesPage from './pages/EaDeliverablesPage'
 import DesignReviewsPage from './pages/DesignReviewsPage'
+import EaServicesPage from './pages/EaServicesPage'
 import KnowledgePage from './pages/KnowledgePage'
 import OrganizationSettingsPage from './pages/settings/OrganizationSettingsPage'
 import AiSettingsPage from './pages/settings/AiSettingsPage'
@@ -117,6 +118,7 @@ export default function App() {
               <Route path="financial-value" element={<ProtectedRoute permission="FinancialValue.View"><FinancialValuePage /></ProtectedRoute>} />
               <Route path="deliverables" element={<ProtectedRoute permission="Repository.Export"><EaDeliverablesPage /></ProtectedRoute>} />
               <Route path="design-reviews" element={<ProtectedRoute permission="DesignReview.View"><DesignReviewsPage /></ProtectedRoute>} />
+              <Route path="ea-services" element={<ProtectedRoute permission="EaServices.Request"><EaServicesPage /></ProtectedRoute>} />
               <Route path="repository" element={<ProtectedRoute permission="Repository.View"><RepositoryPage /></ProtectedRoute>} />
               <Route path="knowledge" element={<ProtectedRoute permission="Repository.View"><KnowledgePage /></ProtectedRoute>} />
               <Route path="glossary" element={<ProtectedRoute permission="Repository.View"><GlossaryPage /></ProtectedRoute>} />
