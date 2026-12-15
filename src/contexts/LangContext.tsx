@@ -17,6 +17,7 @@ import { OWNER_TRANSLATIONS } from '../pages/owner/ownerStrings'
 import { METAMODEL_TRANSLATIONS } from '../pages/metamodel/metaModelStrings'
 import { DASHBOARD_TRANSLATIONS } from '../pages/dashboard/dashboardStrings'
 import { FINVALUE_TRANSLATIONS } from '../pages/finvalue/finValueStrings'
+import { REPORTS_TRANSLATIONS } from '../pages/reports/reportsStrings'
 import { ROADMAP_TRANSLATIONS } from '../pages/planning/roadmapStrings'
 import { PLAN_LIBRARY_TRANSLATIONS } from '../pages/planning/planLibraryStrings'
 import { ROLE_UPDATE_TRANSLATIONS } from '../pages/access/roleUpdateStrings'
@@ -37,6 +38,7 @@ const TRANSLATIONS: Record<string, { EN: string; AR: string }> = {
   ...OWNER_TRANSLATIONS,
   ...DASHBOARD_TRANSLATIONS,
   ...FINVALUE_TRANSLATIONS,
+  ...REPORTS_TRANSLATIONS,
   ...ROADMAP_TRANSLATIONS,
   ...PLAN_LIBRARY_TRANSLATIONS,
   ...ROLE_UPDATE_TRANSLATIONS,

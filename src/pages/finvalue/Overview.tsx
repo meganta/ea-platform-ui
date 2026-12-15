@@ -52,6 +52,31 @@ export default function Overview({ api, t, rights, isAR, onOpen, onTab }: { api:
   const cur = data.currency
   const q = data.queues || {}
 
+  const stageTotal = (b: any) => VALUE_STAGES.reduce((n, s) => n + (b?.[s]?.amount || 0) + (b?.[s]?.count || 0), 0)
+  const hasAvoidance = stageTotal(data.costAvoidance) > 0
+  const avoidanceFirst = hasAvoidance && stageTotal(data.cashSavings) === 0
+  const CASH = (
+    <>
+      <div className="rp-card-title">{t('fv.cash.title')}<HelpTip text={t('fv.cash.help')} /></div>
+      <div className="fv-buckets" data-testid="fv-cash">
+        {VALUE_STAGES.map(s => (
+          <Tile key={s} label={t(`fv.stage.${s}`)} value={money(data.cashSavings[s].amount, cur)}
+            sub={`${data.cashSavings[s].count} ${t('fv.opportunities')}${data.cashSavings[s].unquantified ? ` · ${data.cashSavings[s].unquantified} ${t('fv.unquantified')}` : ''}`} help={t(`fv.stage.${s}.help`)} />
+        ))}
+      </div>
+    </>
+  )
+  const AVOID = (
+    <>
+      <div className="rp-card-title">{t('fv.avoid.title')}<HelpTip text={t('fv.avoid.help')} /></div>
+      <div className="fv-buckets" data-testid="fv-avoidance">
+        {VALUE_STAGES.map(s => (
+          <Tile key={s} label={t(`fv.stage.${s}`)} value={money(data.costAvoidance[s].amount, cur)}
+            sub={`${data.costAvoidance[s].count} ${t('fv.opportunities')}${data.costAvoidance[s].unquantified ? ` · ${data.costAvoidance[s].unquantified} ${t('fv.unquantified')}` : ''}`} help={t(`fv.stage.${s}.help`)} />
+        ))}
+      </div>
+    </>
+  )
   return (
     <div data-testid="fv-overview">
       <div className="fv-toolbar">
@@ -79,17 +104,11 @@ export default function Overview({ api, t, rights, isAR, onOpen, onTab }: { api:
       </div>
       {msg && <div className="rp-banner" role="status">{msg}</div>}
 
-      <div className="rp-card-title">{t('fv.cash.title')}<HelpTip text={t('fv.cash.help')} /></div>
-      <div className="fv-buckets" data-testid="fv-cash">
-        {VALUE_STAGES.map(s => (
-          <Tile key={s} label={t(`fv.stage.${s}`)} value={money(data.cashSavings[s].amount, cur)}
-            sub={`${data.cashSavings[s].count} ${t('fv.opportunities')}${data.cashSavings[s].unquantified ? ` · ${data.cashSavings[s].unquantified} ${t('fv.unquantified')}` : ''}`} help={t(`fv.stage.${s}.help`)} />
-        ))}
-      </div>
+      {/* The category that holds value comes first; an all-zero cash row is not the headline. */}
+      {avoidanceFirst ? <>{AVOID}{CASH}</> : <>{CASH}{hasAvoidance && AVOID}</>}
       <div className="ah-tiles">
         <Tile className="fv-realized" label={t('fv.realized')} value={money(data.realized.amount, cur)} sub={`${data.realized.verifiedRealizations} ${t('fv.verified_measurements')}`} help={t('fv.realized.help')} />
         <Tile label={t('fv.realization_rate')} value={data.realizationRate === null ? t('fv.na') : `${data.realizationRate}%`} help={t('fv.realization_rate.help')} />
-        <Tile label={t('fv.avoidance')} value={money(data.costAvoidance.APPROVED.amount + data.costAvoidance.IMPLEMENTED.amount, cur)} sub={`${t('fv.stage.POTENTIAL')}: ${money(data.costAvoidance.POTENTIAL.amount, cur)} · ${t('fv.stage.VALIDATED')}: ${money(data.costAvoidance.VALIDATED.amount, cur)}`} help={t('fv.avoidance.help')} />
         <Tile label={t('fv.productivity')} value={data.productivity.hoursPerYear ? `${Math.round(data.productivity.hoursPerYear).toLocaleString('en-US')} ${t('fv.hours_year')}` : String(data.productivity.count)}
           sub={`${data.productivity.count} ${t('fv.opportunities')}${data.productivity.value ? ` · ${t('fv.productivity.value')} ${money(data.productivity.value, cur)}` : ''} · ${t('fv.productivity.sub')}`} help={t('fv.productivity.help')} />
       </div>
@@ -189,19 +208,31 @@ function Breakdown({ title, rows, cur, t, label }: { title: string; rows: any[];
   )
 }
 
+function OppTable({ rows, cur, t, onOpen, testId }: { rows: any[]; cur: string; t: T; onOpen: (id: string) => void; testId: string }) {
+  return (
+    <div className="rp-table-wrap"><table className="ah-table" data-testid={testId}><thead><tr><th>{t('fv.opportunity')}</th><th>{t('fv.status')}</th><th>{t('fv.value')}</th><th>{t('fv.confidence')}</th><th>{t('fv.priority')}</th></tr></thead>
+      <tbody>{rows.map((o: any) => (
+        <tr key={o.id}><td><button type="button" className="ah-link-btn" onClick={() => onOpen(o.id)}>{o.title}</button></td><td><StatusChip status={o.status} t={t} /></td>
+          <td>{o.benefitType === 'COST_AVOIDANCE' ? <>{money(o.costAvoidance, cur)} <span className="ah-dim">{t('fv.benefit.COST_AVOIDANCE')}</span></> : <>{money(o.netAnnualSaving, cur)} <span className="ah-dim">{t('fv.per_year')}</span></>}</td>
+          <td>{t(`fv.confidence.${o.confidence}`)}</td><td>{o.priorityClass ? t(`fv.class.${o.priorityClass}`) : '—'} {o.priorityScore !== null && <span className="ah-dim">{num(o.priorityScore)}</span>}</td></tr>
+      ))}</tbody></table></div>
+  )
+}
+
 function TopList({ data, cur, t, onOpen }: { data: any; cur: string; t: T; onOpen: (id: string) => void }) {
   return (
-    <div className="rp-card rp-card-gap">
-      <div className="rp-card-title">{t('fv.top')}<HelpTip text={t('fv.top.help')} /></div>
-      {!data.top?.length ? <div className="ah-dim">{t('fv.none_yet')}</div> : (
-        <div className="rp-table-wrap"><table className="ah-table" data-testid="fv-top"><thead><tr><th>{t('fv.opportunity')}</th><th>{t('fv.status')}</th><th>{t('fv.net_annual')}</th><th>{t('fv.confidence')}</th><th>{t('fv.priority')}</th></tr></thead>
-          <tbody>{data.top.map((o: any) => (
-            <tr key={o.id}><td><button type="button" className="ah-link-btn" onClick={() => onOpen(o.id)}>{o.title}</button></td><td><StatusChip status={o.status} t={t} /></td>
-              <td>{o.benefitType === 'COST_AVOIDANCE' ? `${money(o.costAvoidance, cur)} (${t('fv.benefit.COST_AVOIDANCE')})` : money(o.netAnnualSaving, cur)}</td>
-              <td>{t(`fv.confidence.${o.confidence}`)}</td><td>{o.priorityClass ? t(`fv.class.${o.priorityClass}`) : '—'} {o.priorityScore !== null && <span className="ah-dim">{num(o.priorityScore)}</span>}</td></tr>
-          ))}</tbody></table></div>
+    <>
+      <div className="rp-card rp-card-gap">
+        <div className="rp-card-title">{t('fv.top')}<HelpTip text={t('fv.top.help')} /></div>
+        {!data.top?.length ? <div className="ah-dim">{data.achieved?.length ? t('fv.top.none_open') : t('fv.none_yet')}</div> : <OppTable rows={data.top} cur={cur} t={t} onOpen={onOpen} testId="fv-top" />}
+      </div>
+      {data.achieved?.length > 0 && (
+        <div className="rp-card rp-card-gap">
+          <div className="rp-card-title">{t('fv.achieved')}<HelpTip text={t('fv.achieved.help')} /></div>
+          <OppTable rows={data.achieved} cur={cur} t={t} onOpen={onOpen} testId="fv-achieved" />
+        </div>
       )}
-    </div>
+    </>
   )
 }
 

@@ -71,7 +71,7 @@ export default function OpportunityList({ api, t, rights, onOpen }: { api: FvApi
         {!rows ? <div>{t('common.loading')}</div> : rows.length === 0 ? <div className="ah-dim">{t('fv.register.empty')}</div> : (
           <div className="rp-table-wrap">
             <table className="ah-table">
-              <thead><tr><th>{t('fv.opportunity')}</th><th>{t('fv.field.engine')}</th><th>{t('fv.status')}</th><th>{t('fv.net_annual')}<HelpTip text={t('fv.net_annual.help')} /></th><th>{t('fv.one_time')}</th><th>{t('fv.payback')}</th><th>{t('fv.confidence')}</th><th>{t('fv.evidence_completeness')}</th><th>{t('fv.priority')}</th></tr></thead>
+              <thead><tr><th>{t('fv.opportunity')}</th><th>{t('fv.field.engine')}</th><th>{t('fv.status')}</th><th>{t('fv.value')}<HelpTip text={t('fv.value.help')} /></th><th>{t('fv.one_time')}</th><th>{t('fv.payback')}</th><th>{t('fv.confidence')}</th><th>{t('fv.evidence_completeness')}</th><th>{t('fv.priority')}</th></tr></thead>
               <tbody>{rows.map(r => (
                 <tr key={r.id}>
                   <td><button type="button" className="ah-link-btn" onClick={() => onOpen(r.id)}>{r.title}</button>

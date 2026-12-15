@@ -84,6 +84,21 @@ describe('FinancialValuePage', () => {
     expect(screen.getByTestId('fv-notes')).toHaveTextContent('fv.notes.1')
   })
 
+  it('leads with cost avoidance when there are no cash savings and lists implemented opportunities', async () => {
+    const zero = { POTENTIAL: bucket(0, 0), VALIDATED: bucket(0, 0), APPROVED: bucket(0, 0), IMPLEMENTED: bucket(0, 0) }
+    const AVOIDED = { ...SUMMARY, cashSavings: zero, costAvoidance: { ...zero, IMPLEMENTED: bucket(30148000, 22) }, top: [],
+      achieved: [{ id: 'a1', title: 'Reuse the budgeting platform', status: 'IMPLEMENTED', benefitType: 'COST_AVOIDANCE', costAvoidance: 2500000, confidence: 'MEDIUM', priorityClass: null, priorityScore: null }] }
+    global.fetch = route({ '/financial-value/me': ALL_RIGHTS, '/financial-value/summary': AVOIDED }) as any
+    render(<FinancialValuePage />)
+    await waitFor(() => expect(screen.getByTestId('fv-avoidance')).toBeInTheDocument())
+    const avoid = screen.getByTestId('fv-avoidance')
+    expect(within(avoid).getByText('30,148,000 SAR')).toBeInTheDocument()
+    // cost avoidance comes before the (empty) cash savings row
+    expect(avoid.compareDocumentPosition(screen.getByTestId('fv-cash')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('fv.top.none_open')).toBeInTheDocument()
+    expect(within(screen.getByTestId('fv-achieved')).getByText('Reuse the budgeting platform')).toBeInTheDocument()
+  })
+
   it('lets architects run discovery and see its limitations', async () => {
     const fetchMock = route({ '/financial-value/me': ALL_RIGHTS, '/financial-value/summary': SUMMARY, '/financial-value/discovery/run': { status: 'COMPLETED', summary: { created: 2, refreshed: 3 } } })
     global.fetch = fetchMock as any
