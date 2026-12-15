@@ -44,6 +44,8 @@ export interface ReviewResult {
   verdict: { value: Verdict; basis: 'RULE' | 'REVIEWER'; reason: string; ruleValue: Verdict; ruleReason: string }
   counts: { gaps: number; risks: number; recommendations: number }
   limitations: string[]
+  /** Set when the review was recorded from an earlier compliance report (no document, no AI run). */
+  source?: { kind: 'IMPORTED'; source: string; sourceRef: string; decision: string } | null
 }
 export interface ReviewSummary {
   id: string; title: string; reviewType: ReviewType; language: Lang; status: Status; stage: typeof STAGES[number]; documentName: string; documentChars: number

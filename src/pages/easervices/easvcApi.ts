@@ -50,7 +50,7 @@ export interface OnBehalfOf { name: string; organization: string; email: string;
 export interface Action { code: string; nameAr: string; nameEn: string; to: string; performer: Performer | 'PLATFORM'; inputs: WorkflowInput[]; commentRequired: boolean; platform: boolean }
 export interface PathStep { code: string; nameAr: string; nameEn: string; category: StatusCategory; state: 'PASSED' | 'CURRENT' | 'AHEAD' }
 export interface HistoryItem {
-  id: string; kind: 'CREATED' | 'TRANSITION' | 'COMMENT' | 'ASSIGNED' | 'FEEDBACK' | 'SYNC'; transitionCode: string | null
+  id: string; kind: 'CREATED' | 'TRANSITION' | 'COMMENT' | 'ASSIGNED' | 'FEEDBACK' | 'SYNC' | 'IMPORTED'; transitionCode: string | null
   transition: { nameAr: string; nameEn: string } | null; fromStatus: string | null; toStatus: string | null
   toStatusNameAr: string | null; toStatusNameEn: string | null; comment: string | null; values: any; actor: Person | null; createdAt: string
 }

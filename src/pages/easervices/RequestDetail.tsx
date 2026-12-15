@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
+import HelpTip from '../../components/HelpTip'
 import { Action, RequestDetail as Detail, easvcApi, label, nm, personName } from './easvcApi'
 import { InputFields, filesList } from './RequestForm'
 import { ErrorBox, MAX_FILE, categoryClass, day, fill } from './shared'
@@ -44,7 +45,10 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
   )
 
   const finished = r.statusCategory === 'DONE' || r.statusCategory === 'CLOSED'
-  const inputLabel = (key: string) => { const i = r.inputs.find(x => x.key === key); return i ? label(i, isAR) : key }
+  const inputLabel = (key: string) => { const i = r.inputs.find(x => x.key === key); if (i) return label(i, isAR); const k = `es.field.${key}`; return t(k) === k ? key : t(k) }
+  // Platform keys (e.g. _import) are not information the requester gave.
+  const shownValues = Object.entries(r.values || {}).filter(([k, v]) => !k.startsWith('_') && (typeof v !== 'object' || v === null))
+  const imported = (r.values as any)?._import as { source?: string } | undefined
   return (
     <div className="es-detail">
       <div className="es-row">
@@ -107,10 +111,11 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
       <div className="es-two">
         <section className="es-card">
           {r.description && (<><h3>{t('es.detail.description')}</h3><p className="es-pre">{r.description}</p></>)}
-          {Object.keys(r.values || {}).length > 0 && (
+          {imported && <p className="es-dim" role="note">{fill(t('es.detail.imported'), { source: imported.source || '' })} <HelpTip text={t('es.detail.imported_help')} /></p>}
+          {shownValues.length > 0 && (
             <>
               <h3>{t('es.detail.values')}</h3>
-              <dl className="es-dl">{Object.entries(r.values).map(([k, v]) => <div key={k}><dt>{inputLabel(k)}</dt><dd>{String(v)}</dd></div>)}</dl>
+              <dl className="es-dl">{shownValues.map(([k, v]) => <div key={k}><dt>{inputLabel(k)}</dt><dd>{String(v)}</dd></div>)}</dl>
             </>
           )}
           <h3>{t('es.detail.files')}</h3>

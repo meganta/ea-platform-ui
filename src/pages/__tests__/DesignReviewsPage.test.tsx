@@ -181,6 +181,20 @@ describe('DesignReviewsPage - workspace', () => {
     expect(screen.getByText('dr.reopen')).toBeInTheDocument()
   })
 
+  it('shows a review recorded from the compliance report: source, principle groups and no Review again', async () => {
+    mockParams = new URLSearchParams({ review: 'r1' })
+    const rec = { ...review, status: 'APPROVED', documentName: 'Compliance report', documentChars: 0, createdAt: '2025-07-01T00:00:00Z',
+      result: { ...result, principles: [{ ref: 'P1', id: 'imported:P1', name: 'Reuse before buy', pillar: 'Application principles', rating: 'PARTIAL', justification: '80%' }], source: { kind: 'IMPORTED', source: 'Compliance report', sourceRef: 'p#1', decision: 'APPROVED' } } }
+    api({ 'GET /r1': () => ok(rec) })
+    render(<DesignReviewsPage />)
+    expect(await screen.findByText('dr.imported.note')).toBeInTheDocument()
+    expect(screen.getByText(/dr\.imported\.from/)).toBeInTheDocument()
+    expect(screen.queryByText('dr.rerun')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'dr.tab.principles' }))
+    expect(await screen.findByText('Application principles')).toBeInTheDocument()
+    expect(screen.getByText('dr.col.group')).toBeInTheDocument()
+  })
+
   it('lists the limits of the review', async () => {
     mockParams = new URLSearchParams({ review: 'r1' })
     api({ 'GET /r1': () => ok(review) })

@@ -11,7 +11,7 @@ export const ES_DYNAMIC_KEYS: string[] = [
   ...INPUT_TYPES.map(x => `es.input_type.${x}`), ...SERVICE_TYPES.map(x => `es.type.${x}`), ...SERVICE_TYPES.map(x => `es.type_help.${x}`),
   ...PRIORITIES.map(x => `es.priority.${x}`), ...SOURCES.map(x => `es.source.${x}`), ...SYNC_STATUSES.map(x => `es.sync.${x}`),
   ...CARD_LISTS.map(x => `es.card.${x}`), ...['catalogue', 'mine', 'queue', 'dashboard', 'settings'].map(x => `es.tab.${x}`),
-  ...['CREATED', 'TRANSITION', 'COMMENT', 'ASSIGNED', 'FEEDBACK', 'SYNC'].map(x => `es.history.${x}`),
+  ...['CREATED', 'TRANSITION', 'COMMENT', 'ASSIGNED', 'FEEDBACK', 'SYNC', 'IMPORTED'].map(x => `es.history.${x}`),
 ]
 
 export const ES_TRANSLATIONS: Record<string, Entry> = {
@@ -131,6 +131,17 @@ export const ES_TRANSLATIONS: Record<string, Entry> = {
   'es.detail.sync_now': e('Send to Jira again', 'إعادة الإرسال إلى جيرا'),
   'es.detail.open_jira': e('Open in Jira', 'فتح في جيرا'),
   'es.history.CREATED': e('Request opened', 'فتح الطلب'),
+  'es.history.IMPORTED': e('Recorded from the earlier tracker', 'سجل من المتابعة السابقة'),
+  'es.detail.imported': e('Recorded from {source}', 'مسجل من {source}'),
+  'es.detail.imported_help': e('This request was handled before ArchMind and recorded from the EA team\'s request tracker on its own dates and status. Its steps were not taken in ArchMind.', 'هذا الطلب تم التعامل معه قبل ArchMind وسجل من سجل متابعة طلبات فريق البنية المؤسسية بتواريخه وحالته الأصلية. خطواته لم تنفذ داخل ArchMind.'),
+  'es.field.requestingUnit': e('Requesting unit', 'الجهة الطالبة'),
+  'es.field.domains': e('Main EA domain', 'مجال البنية الرئيسي'),
+  'es.field.quarter': e('Quarter', 'الربع'),
+  'es.field.remarks': e('Remarks', 'ملاحظات'),
+  'es.field.originalType': e('Type in the tracker', 'النوع في سجل المتابعة'),
+  'es.field.originalStatus': e('Status in the tracker', 'الحالة في سجل المتابعة'),
+  'es.field.originalPriority': e('Priority in the tracker', 'الأولوية في سجل المتابعة'),
+  'es.field.completion': e('Completion in the tracker', 'الإنجاز في سجل المتابعة'),
   'es.history.TRANSITION': e('Step taken', 'تنفيذ خطوة'),
   'es.history.COMMENT': e('Comment', 'تعليق'),
   'es.history.ASSIGNED': e('Assignment changed', 'تغيير المكلف'),

@@ -196,6 +196,24 @@ describe('EaServicesPage', () => {
 
 describe('EA Services strings', () => {
   const has = (k: string) => { const v = ES_TRANSLATIONS[k]; return !!v && !!v.EN.trim() && /[؀-ۿ]/.test(v.AR) }
+  it('shows an imported request with its source, readable fields and no platform keys', async () => {
+    mockParams = new URLSearchParams({ tab: 'queue', request: 'r1' })
+    api({
+      'GET /ea-services/me': () => ok(RIGHTS_ALL), 'GET /ea-services/catalogue': () => ok([service()]),
+      'GET /ea-services/assignees': () => ok([]),
+      'GET /ea-services/requests/r1': () => ok(detail({
+        status: 'DONE', statusCategory: 'DONE', actions: [], files: [],
+        values: { requestingUnit: 'Programs', quarter: 'Q1', _import: { source: 'EA Request Tracker 2025', sourceRef: '2025#1' } },
+        history: [{ id: 'h1', kind: 'IMPORTED', transitionCode: null, transition: null, fromStatus: null, toStatus: 'DONE', toStatusNameAr: '', toStatusNameEn: 'Assessed', comment: 'Imported', values: null, actor: { name: 'Admin', nameAr: null, email: '' }, createdAt: '2025-01-05T00:00:00Z' }],
+      })),
+    })
+    render(<EaServicesPage />)
+    expect(await screen.findByText('es.detail.imported')).toBeInTheDocument()
+    expect(screen.getByText('Programs')).toBeInTheDocument()
+    expect(screen.getByText('es.history.IMPORTED')).toBeInTheDocument()
+    expect(screen.queryByText('_import')).not.toBeInTheDocument()
+  })
+
   it('every static key the pages use has EN and Arabic', () => {
     const files = ['../EaServicesPage.tsx', '../easervices/Catalogue.tsx', '../easervices/RequestForm.tsx', '../easervices/RequestList.tsx', '../easervices/RequestDetail.tsx', '../easervices/Dashboard.tsx', '../easervices/SettingsPanel.tsx', '../easervices/shared.tsx', '../../components/Layout.tsx']
     const src = files.map(f => fs.readFileSync(path.resolve(__dirname, f), 'utf8')).join('\n')
