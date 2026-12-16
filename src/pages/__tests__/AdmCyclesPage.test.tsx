@@ -123,6 +123,27 @@ describe('AdmCyclesPage', () => {
     await waitFor(() => expect(fetch.mock.calls.some(c => c[0].endsWith('/deliverables/f2'))).toBe(true))
   })
 
+  it('shows original files with their issue date and adds one', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const orig = { id: 'o1', kind: 'CHARTER', domain: null, version: 1, fileName: 'ميثاق 2024.docx', size: 10, format: 'DOCX', generatedAt: '2026-12-17T09:00:00Z', generatedBy: null, origin: 'ORIGINAL', issuedAt: '2024-01-20T00:00:00Z', note: null }
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle()), 'GET /adm-cycles/c1/deliverables': () => ok([orig]),
+      'POST /adm-cycles/c1/deliverables/original': () => ok({ ...orig, id: 'o2', kind: 'SUPPORTING', fileName: 'study.pdf', format: 'PDF', note: 'automation study' }) })
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.deliverables'))
+    expect(await screen.findByText('ميثاق 2024.docx')).toBeInTheDocument()
+    expect(screen.getByText('ac.original')).toBeInTheDocument()
+    expect(screen.getByText(/ac.issued 2024-01-20/)).toBeInTheDocument()
+    const adds = screen.getAllByText(/ac.add_original/)
+    fireEvent.click(adds[adds.length - 1])
+    fireEvent.change(screen.getByLabelText('ac.file'), { target: { files: [new File(['x'], 'study.pdf')] } })
+    fireEvent.change(screen.getByLabelText('ac.file_note'), { target: { value: 'automation study' } })
+    fireEvent.click(screen.getAllByText('ac.save').slice(-1)[0])
+    expect(await screen.findByText('study.pdf')).toBeInTheDocument()
+    const body = fetch.mock.calls.find(c => c[0].endsWith('/deliverables/original'))![1].body as FormData
+    expect(body.get('kind')).toBe('SUPPORTING')
+    expect(body.get('note')).toBe('automation study')
+  })
+
   it('shows the templates and uploads one', async () => {
     mockParams = new URLSearchParams({ tab: 'templates' })
     const fetch = api({ ...base, 'GET /adm-cycles': () => ok([]), 'POST /adm-cycles/templates/ROADMAP': () => ok(templates.map(x => x.kind === 'ROADMAP' ? { ...x, template: { fileName: 'r.pptx', size: 1024, uploadedAt: '2026-12-16T00:00:00Z', placeholders: 12 } } : x)) })
