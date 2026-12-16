@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import { Cycle, DeliverableFile, DeliverableKind, Impact, KINDS, Options, Rights, TemplateInfo, admApi } from './admCyclesApi'
 import { GoalField, ScopeChoice } from './CreateCycle'
-import { ErrorBox, SectionCard, when } from './shared'
+import { ErrorBox, SectionCard, day, when } from './shared'
 import type { TabProps } from './Workspace'
 
 export function OverviewTab({ cycle, t, rights, options, onChanged, onDeleted }: TabProps & { rights: Rights | null; options: Options | null; onChanged: (c: Cycle) => void; onDeleted: () => void }) {
@@ -81,6 +81,48 @@ export function ImpactTab({ cycle, t }: TabProps & { options: Options | null }) 
   )
 }
 
+function FileList({ files, cycleId, t, onError }: { files: DeliverableFile[]; cycleId: string; t: (k: string) => string; onError: (e: unknown) => void }) {
+  if (!files.length) return <p className="ac-muted ac-small">{t('ac.no_versions')}</p>
+  return (
+    <ul className="ac-files">
+      {files.map(f => (
+        <li key={f.id}>
+          <button type="button" className="ac-btn ac-btn-link" onClick={() => admApi.download(cycleId, f).catch(onError)}>{f.fileName}</button>
+          {f.origin === 'ORIGINAL' && <span className="ac-badge">{t('ac.original')}</span>}
+          <span className="ac-muted ac-small"> v{f.version}{f.domain ? ` · ${t(`ac.domain.${f.domain}`)}` : ''} · {f.origin === 'ORIGINAL' ? `${t('ac.issued')} ${day(f.issuedAt)}` : when(f.generatedAt)}{f.generatedBy && f.origin !== 'ORIGINAL' ? ` · ${f.generatedBy}` : ''}{f.note ? ` · ${f.note}` : ''}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Adds a file the organization issued itself to one deliverable (or as a supporting document). */
+function AddOriginal({ cycle, kind, t, onAdded, onError }: { cycle: Cycle; kind: string; t: (k: string) => string; onAdded: (f: DeliverableFile) => void; onError: (e: unknown) => void }) {
+  const [open, setOpen] = useState(false)
+  const [file, setFile] = useState<File | null>(null)
+  const [issuedAt, setIssuedAt] = useState('')
+  const [domain, setDomain] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const idp = `orig-${kind}`
+  if (!open) return <button type="button" className="ac-btn ac-btn-link" onClick={() => setOpen(true)}>+ {t('ac.add_original')}</button>
+  const save = async () => {
+    if (!file) return
+    setBusy(true)
+    try { onAdded(await admApi.uploadOriginal(cycle.id, kind, file, { issuedAt, domain, note })); setOpen(false); setFile(null) } catch (e) { onError(e) } finally { setBusy(false) }
+  }
+  return (
+    <div className="ac-row-fields">
+      <div className="ac-field"><label htmlFor={`${idp}-file`} className="ac-label">{t('ac.file')}</label><input id={`${idp}-file`} type="file" accept=".pptx,.docx,.xlsx,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></div>
+      <div className="ac-field"><label htmlFor={`${idp}-date`} className="ac-label">{t('ac.issued')}</label><input id={`${idp}-date`} type="date" className="ac-input" value={issuedAt} onChange={e => setIssuedAt(e.target.value)} /></div>
+      <div className="ac-field"><label htmlFor={`${idp}-dom`} className="ac-label">{t('ac.f.domain')}</label>
+        <select id={`${idp}-dom`} className="ac-input" value={domain} onChange={e => setDomain(e.target.value)}><option value="">—</option>{cycle.domains.map(d => <option key={d} value={d}>{t(`ac.domain.${d}`)}</option>)}</select></div>
+      <div className="ac-field"><label htmlFor={`${idp}-note`} className="ac-label">{t('ac.file_note')}</label><input id={`${idp}-note`} className="ac-input" value={note} onChange={e => setNote(e.target.value)} /></div>
+      <div className="ac-actions"><button type="button" className="ac-btn ac-btn-primary" disabled={!file || busy} onClick={save}>{busy ? t('ac.saving') : t('ac.save')}</button><button type="button" className="ac-btn" onClick={() => setOpen(false)}>{t('ac.cancel')}</button></div>
+    </div>
+  )
+}
+
 export function DeliverablesTab({ cycle, t, canGenerate }: TabProps & { canGenerate: boolean }) {
   const { isAR } = useLang()
   const [templates, setTemplates] = useState<TemplateInfo[]>([])
@@ -96,6 +138,8 @@ export function DeliverablesTab({ cycle, t, canGenerate }: TabProps & { canGener
     setBusy(kind); setErr(null)
     try { const f = await admApi.generate(cycle.id, kind, kind === 'DOMAIN' ? domain : undefined); setFiles(x => [f, ...(x || [])]); await admApi.download(cycle.id, f) } catch (e) { setErr(e) } finally { setBusy(null) }
   }
+  const added = (f: DeliverableFile) => setFiles(x => [f, ...(x || [])])
+  const supporting = (files || []).filter(f => f.kind === 'SUPPORTING')
   return (
     <>
       <ErrorBox error={err} t={t} />
@@ -121,19 +165,17 @@ export function DeliverablesTab({ cycle, t, canGenerate }: TabProps & { canGener
                   <button type="button" className="ac-btn ac-btn-primary" disabled={!tpl?.template || busy !== null} onClick={() => generate(k)}>{busy === k ? t('ac.generating') : t('ac.generate')}</button>
                 </div>
               )}
-              {mine.length > 0 ? (
-                <ul className="ac-files">
-                  {mine.map(f => (
-                    <li key={f.id}>
-                      <button type="button" className="ac-btn ac-btn-link" onClick={() => admApi.download(cycle.id, f).catch(setErr)}>{f.fileName}</button>
-                      <span className="ac-muted ac-small"> v{f.version}{f.domain ? ` · ${t(`ac.domain.${f.domain}`)}` : ''} · {when(f.generatedAt)}{f.generatedBy ? ` · ${f.generatedBy}` : ''}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="ac-muted ac-small">{t('ac.no_versions')}</p>}
+              <FileList files={mine} cycleId={cycle.id} t={t} onError={setErr} />
+              {canGenerate && <AddOriginal cycle={cycle} kind={k} t={t} onAdded={added} onError={setErr} />}
             </section>
           )
         })}
+        <section className="ac-card">
+          <h3 className="ac-card-title">{t('ac.kind.SUPPORTING')}</h3>
+          <div className="ac-muted ac-small">{t('ac.supporting_help')}</div>
+          <FileList files={supporting} cycleId={cycle.id} t={t} onError={setErr} />
+          {canGenerate && <AddOriginal cycle={cycle} kind="SUPPORTING" t={t} onAdded={added} onError={setErr} />}
+        </section>
       </div>
     </>
   )

@@ -74,7 +74,7 @@ export interface TemplateInfo {
 }
 export interface DeliverableFile {
   id: string; kind: DeliverableKind; domain: CycleDomain | null; version: number; fileName: string; size: number; format: string
-  generatedAt: string; generatedBy: string | null
+  generatedAt: string; generatedBy: string | null; origin: 'GENERATED' | 'ORIGINAL'; issuedAt: string | null; note: string | null
 }
 export interface Rights { canEdit: boolean; canDelete: boolean }
 
@@ -135,5 +135,11 @@ export const admApi = {
   downloadTemplate: (t: TemplateInfo) => save(`${B}/templates/${t.kind}/file`, t.template?.fileName || `${t.kind}.${t.format.toLowerCase()}`),
   deliverables: (cycleId: string) => call<DeliverableFile[]>(`${B}/${id(cycleId)}/deliverables`),
   generate: (cycleId: string, kind: DeliverableKind, domain?: string) => call<DeliverableFile>(`${B}/${id(cycleId)}/deliverables`, { method: 'POST', body: JSON.stringify({ kind, domain }) }),
+  uploadOriginal: (cycleId: string, kind: string, file: File, fields: { domain?: string; issuedAt?: string; note?: string }) => {
+    const fd = new FormData(); fd.append('kind', kind)
+    for (const [k, v] of Object.entries(fields)) if (v) fd.append(k, v)
+    fd.append('file', file)
+    return call<DeliverableFile>(`${B}/${id(cycleId)}/deliverables/original`, { method: 'POST', body: fd })
+  },
   download: (cycleId: string, f: DeliverableFile) => save(`${B}/${id(cycleId)}/deliverables/${id(f.id)}`, f.fileName),
 }
