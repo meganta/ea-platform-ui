@@ -85,7 +85,7 @@ export function DeliverablesTab({ cycle, t, canGenerate }: TabProps & { canGener
   const { isAR } = useLang()
   const [templates, setTemplates] = useState<TemplateInfo[]>([])
   const [files, setFiles] = useState<DeliverableFile[] | null>(null)
-  const [domain, setDomain] = useState(cycle.domains[0] || '')
+  const [domain, setDomain] = useState<string>(cycle.domains[0] || '')
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
   useEffect(() => {

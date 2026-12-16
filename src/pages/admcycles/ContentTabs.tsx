@@ -107,7 +107,7 @@ function DomainEditor({ cycle, domain, canEdit, save, t, options }: TabProps & {
 }
 
 export function DomainsTab(p: TabProps & { options: Options | null }) {
-  const [domain, setDomain] = useState(p.cycle.domains[0] || '')
+  const [domain, setDomain] = useState<string>(p.cycle.domains[0] || '')
   return (
     <>
       <div className="ac-chips" role="group" aria-label={p.t('ac.f.domains')}>
