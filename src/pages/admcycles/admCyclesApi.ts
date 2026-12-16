@@ -73,7 +73,7 @@ export interface TemplateInfo {
   template: { fileName: string; size: number; uploadedAt: string; placeholders: number } | null
 }
 export interface DeliverableFile {
-  id: string; kind: DeliverableKind; domain: CycleDomain | null; version: number; fileName: string; size: number; format: string
+  id: string; kind: DeliverableKind | 'SUPPORTING'; domain: CycleDomain | null; version: number; fileName: string; size: number; format: string
   generatedAt: string; generatedBy: string | null; origin: 'GENERATED' | 'ORIGINAL'; issuedAt: string | null; note: string | null
 }
 export interface Rights { canEdit: boolean; canDelete: boolean }
