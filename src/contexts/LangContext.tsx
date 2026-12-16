@@ -30,6 +30,7 @@ import { DECK_TEMPLATE_TRANSLATIONS } from '../pages/settings/deckTemplateString
 import { DELIVERABLES_TRANSLATIONS } from '../pages/deliverables/deliverablesStrings'
 import { DR_TRANSLATIONS } from '../pages/designreview/designReviewStrings'
 import { ES_TRANSLATIONS } from '../pages/easervices/easvcStrings'
+import { AC_TRANSLATIONS } from '../pages/admcycles/admCyclesStrings'
 
 export type Locale = 'AR' | 'EN'
 
@@ -52,6 +53,7 @@ const TRANSLATIONS: Record<string, { EN: string; AR: string }> = {
   ...DELIVERABLES_TRANSLATIONS,
   ...DR_TRANSLATIONS,
   ...ES_TRANSLATIONS,
+  ...AC_TRANSLATIONS,
   ...METAMODEL_TRANSLATIONS,
   'strategy.refresh.previous_evidence': { EN: 'Approved previous strategy evidence', AR: 'أدلة الاستراتيجية السابقة المعتمدة' },
   'strategy.refresh.open_baseline': { EN: 'Open approved baseline version', AR: 'فتح الإصدار المرجعي المعتمد' },

@@ -8,6 +8,7 @@ import InviteAcceptPage from './pages/InviteAcceptPage'
 import Layout from './components/Layout'
 import DashboardPage from './pages/DashboardPage'
 import AdmPage from './pages/AdmPage'
+import AdmCyclesPage from './pages/AdmCyclesPage'
 import CopilotPage from './pages/CopilotPage'
 import RepositoryPage from './pages/RepositoryPage'
 import ReferenceArchitecturesPage from './pages/ReferenceArchitecturesPage'
@@ -112,6 +113,7 @@ export default function App() {
             <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route path="/app" element={<DashboardPage />} />
               <Route path="adm" element={<ProtectedRoute permission="Repository.View"><AdmPage /></ProtectedRoute>} />
+              <Route path="adm-cycles" element={<ProtectedRoute permission="Repository.View"><AdmCyclesPage /></ProtectedRoute>} />
               <Route path="copilot" element={<ProtectedRoute permission="AIArchitect.Use"><CopilotPage /></ProtectedRoute>} />
               <Route path="reference-architectures" element={<ProtectedRoute permission="ReferenceArchitecture.View"><ReferenceArchitecturesPage /></ProtectedRoute>} />
               <Route path="architecture-health" element={<ProtectedRoute permission="ArchitectureHealth.View"><ArchitectureHealthPage /></ProtectedRoute>} />
