@@ -5,7 +5,7 @@ import { alignmentApi } from '../../lib/strategy-alignment'
 
 jest.mock('../../lib/strategy-alignment', () => ({
   ...jest.requireActual('../../lib/strategy-alignment'),
-  alignmentApi: { latest: jest.fn(), start: jest.fn(), importWorkbook: jest.fn(), decide: jest.fn(), addLink: jest.fn(), setValue: jest.fn(), export: jest.fn(), units: jest.fn(), kpis: jest.fn(), tracking: jest.fn(), measure: jest.fn(), comment: jest.fn(), addEvidenceLink: jest.fn(), addEvidenceFile: jest.fn(), downloadEvidence: jest.fn(), removeEvidence: jest.fn(), report: jest.fn(), exportReport: jest.fn(), setStrategyType: jest.fn() },
+  alignmentApi: { latest: jest.fn(), start: jest.fn(), importWorkbook: jest.fn(), decide: jest.fn(), addLink: jest.fn(), setValue: jest.fn(), export: jest.fn(), units: jest.fn(), kpis: jest.fn(), tracking: jest.fn(), measure: jest.fn(), comment: jest.fn(), addEvidenceLink: jest.fn(), addEvidenceFile: jest.fn(), downloadEvidence: jest.fn(), removeEvidence: jest.fn(), report: jest.fn(), exportReport: jest.fn(), setStrategyType: jest.fn(), reportTemplate: jest.fn(), uploadReportTemplate: jest.fn(), removeReportTemplate: jest.fn(), downloadReportTemplate: jest.fn(), exportReportDeck: jest.fn() },
 }))
 const api = alignmentApi as jest.Mocked<typeof alignmentApi>
 const t = (key: string) => key
@@ -22,7 +22,7 @@ const ready: any = {
   rows: [{ BUSINESS_GOAL: 'Grow employment', DT_GOAL: 'Digital services' }],
   results: [{ nodeKey: 'EA_KPI:reuse rate', period: 'Q1', value: '40' }], year: 2026,
 }
-beforeEach(() => { jest.clearAllMocks(); api.latest.mockResolvedValue(ready); api.decide.mockResolvedValue({}); api.addLink.mockResolvedValue({}); api.setValue.mockResolvedValue({}); api.start.mockResolvedValue({ id: 'r2', status: 'QUEUED' }) })
+beforeEach(() => { jest.clearAllMocks(); api.latest.mockResolvedValue(ready); api.decide.mockResolvedValue({}); api.addLink.mockResolvedValue({}); api.setValue.mockResolvedValue({}); api.start.mockResolvedValue({ id: 'r2', status: 'QUEUED' }); api.reportTemplate.mockResolvedValue({ template: null }) })
 
 describe('Strategic alignment panel', () => {
   it('invites preparing the alignment when there is none', async () => {
@@ -134,6 +134,57 @@ describe('KPI measurement panel', () => {
     expect(screen.getByText('strategy.kpi.off_target')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'strategy.kpi.export_report' }))
     await waitFor(() => expect(api.exportReport).toHaveBeenCalledWith('ea', expect.any(Number), 'Q1'))
+  })
+
+  describe('PowerPoint report from the organization\'s template', () => {
+    const tpl = { fileName: 'KPI report.pptx', size: 10, uploadedAt: '2026-12-16T10:00:00Z', check: { ok: true, slides: 5, summarySlots: 17, detailSlide: true, language: 'AR' as const, problems: [] } }
+
+    it('asks for a template before a PowerPoint report can be downloaded, and uploads one', async () => {
+      api.uploadReportTemplate.mockResolvedValue({ template: tpl })
+      render(<KpiMeasurementPanel t={t} canEdit />)
+      expect(await screen.findByText('strategy.kpi.tpl.none')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'strategy.kpi.export_deck' })).toBeDisabled()
+      const file = new File(['x'], 'KPI report.pptx')
+      fireEvent.change(screen.getByLabelText('strategy.kpi.tpl.file'), { target: { files: [file] } })
+      await waitFor(() => expect(api.uploadReportTemplate).toHaveBeenCalledWith(file))
+      expect(await screen.findByText('strategy.kpi.tpl.current')).toBeInTheDocument()
+    })
+
+    it('downloads the period report in the template, only for a quarter, half year or year', async () => {
+      api.reportTemplate.mockResolvedValue({ template: tpl })
+      render(<KpiMeasurementPanel t={t} canEdit />)
+      await screen.findByText('strategy.kpi.tpl.current')
+      fireEvent.change(screen.getByLabelText('strategy.kpi.period'), { target: { value: 'M03' } })
+      expect(screen.getByRole('button', { name: 'strategy.kpi.export_deck' })).toBeDisabled()
+      fireEvent.change(screen.getByLabelText('strategy.kpi.period'), { target: { value: 'Q4' } })
+      fireEvent.click(screen.getByRole('button', { name: 'strategy.kpi.export_deck' }))
+      await waitFor(() => expect(api.exportReportDeck).toHaveBeenCalledWith('ea', expect.any(Number), 'Q4'))
+      fireEvent.click(screen.getByRole('button', { name: 'strategy.kpi.tpl.download' }))
+      await waitFor(() => expect(api.downloadReportTemplate).toHaveBeenCalledWith('KPI report.pptx'))
+    })
+
+    it('shows the server\'s refusal and removes a template after confirmation', async () => {
+      api.reportTemplate.mockResolvedValue({ template: tpl })
+      api.uploadReportTemplate.mockRejectedValue(new Error('The template cannot be used: No slide holds {{KPI.code}}'))
+      api.removeReportTemplate.mockResolvedValue({ removed: true })
+      jest.spyOn(window, 'confirm').mockReturnValue(true)
+      render(<KpiMeasurementPanel t={t} canEdit />)
+      await screen.findByText('strategy.kpi.tpl.current')
+      fireEvent.change(screen.getByLabelText('strategy.kpi.tpl.file'), { target: { files: [new File(['x'], 'bad.pptx')] } })
+      expect(await screen.findByRole('alert')).toHaveTextContent('No slide holds')
+      fireEvent.click(screen.getByRole('button', { name: 'strategy.kpi.tpl.remove' }))
+      await waitFor(() => expect(api.removeReportTemplate).toHaveBeenCalled())
+      expect(await screen.findByText('strategy.kpi.tpl.none')).toBeInTheDocument()
+    })
+
+    it('lets a reader without review rights download but not change the template', async () => {
+      api.reportTemplate.mockResolvedValue({ template: tpl })
+      render(<KpiMeasurementPanel t={t} canEdit={false} />)
+      await screen.findByText('strategy.kpi.tpl.current')
+      expect(screen.queryByRole('button', { name: 'strategy.kpi.tpl.replace' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'strategy.kpi.tpl.remove' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'strategy.kpi.tpl.download' })).toBeInTheDocument()
+    })
   })
 
   it('is read-only without review rights', async () => {

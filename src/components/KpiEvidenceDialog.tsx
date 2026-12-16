@@ -33,7 +33,7 @@ export default function KpiEvidenceDialog({ t, kpi, period, year, canEdit, onClo
       {error && <div role="alert" className="error">{error}</div>}
 
       <label htmlFor="kpi-evidence-note">{t('strategy.kpi.evidence.comment')}</label>
-      <textarea id="kpi-evidence-note" value={note} maxLength={1000} rows={3} disabled={!canEdit || busy} onChange={e => { setNote(e.target.value); setSaved(false) }} />
+      <textarea id="kpi-evidence-note" value={note} maxLength={4000} rows={3} disabled={!canEdit || busy} onChange={e => { setNote(e.target.value); setSaved(false) }} />
       {canEdit && <div className="actions">
         <button disabled={busy || note.trim() === (measure?.note || '').trim()} onClick={async () => { if (await act(() => alignmentApi.comment(kpi.id, year, period, note.trim()))) setSaved(true) }}>{t('strategy.kpi.evidence.save_comment')}</button>
         {saved && <span role="status" className="impact-note">{t('strategy.kpi.evidence.saved')}</span>}
