@@ -115,6 +115,7 @@ export default function Layout() {
   const navItems: NavItem[] = [
     { to: '/app', label: t('nav.dashboard'), icon: '⬛', permission: null },
     { to: '/adm', label: t('nav.adm'), icon: '⚙', permission: 'Repository.View' },
+    { to: '/adm-cycles', label: t('nav.admcycles'), icon: '🔄', permission: 'Repository.View' },
     { to: '/copilot', label: t('nav.copilot'), icon: '💬', permission: 'AIArchitect.Use' },
     { to: '/governance', label: '🏛 Governance', icon: '', permission: 'Reviews.View' },
     { to: '/design-reviews', label: '📐 ' + t('nav.designreview'), icon: '', permission: 'DesignReview.View' },
