@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import HelpTip from './HelpTip'
 import KpiEvidenceDialog from './KpiEvidenceDialog'
-import { KpiFrequency, KpiReport, KpiUnit, TrackedKpi, alignmentApi } from '../lib/strategy-alignment'
+import KpiReportTemplateCard, { DECK_PERIODS } from './KpiReportTemplateCard'
+import { KpiFrequency, KpiReport, KpiReportTemplate, KpiUnit, TrackedKpi, alignmentApi } from '../lib/strategy-alignment'
 
 type T = (key: string) => string
 const fill = (text: string, values: Record<string, string | number>) => Object.entries(values).reduce((out, [k, v]) => out.split(`{${k}}`).join(String(v)), text)
@@ -29,6 +30,7 @@ export default function KpiMeasurementPanel({ t, canEdit }: { t: T; canEdit: boo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [evidenceFor, setEvidenceFor] = useState<{ kpiId: string; period: string } | null>(null)
+  const [template, setTemplate] = useState<KpiReportTemplate | null>(null)
   useEffect(() => { alignmentApi.units().then(list => { setUnits(list); if (list.length) setUnitId(list[0].id) }).catch((e: any) => setError(e.message)) }, [])
   const load = useCallback(() => unitId ? alignmentApi.kpis(unitId, year).then(setKpis).catch((e: any) => setError(e.message)) : Promise.resolve(), [unitId, year])
   useEffect(() => { load(); setReport(null) }, [load])
@@ -89,7 +91,9 @@ export default function KpiMeasurementPanel({ t, canEdit }: { t: T; canEdit: boo
           <label htmlFor="kpi-period">{t('strategy.kpi.period')}<select id="kpi-period" value={period} onChange={e => { setPeriod(e.target.value); setReport(null) }}>{REPORT_PERIODS.map(p => <option key={p} value={p}>{t(`strategy.align.period.${p}`)}</option>)}</select></label>
           <button disabled={busy || !unitId} onClick={() => act(async () => setReport(await alignmentApi.report(unitId, year, period)), false)}>{t('strategy.kpi.show_report')}</button>
           <button disabled={busy || !unitId} onClick={() => act(() => alignmentApi.exportReport(unitId, year, period), false)}>{t('strategy.kpi.export_report')}</button>
+          <button disabled={busy || !unitId || !template || !DECK_PERIODS.includes(period)} title={!template ? t('strategy.kpi.tpl.needed') : !DECK_PERIODS.includes(period) ? t('strategy.kpi.tpl.period_needed') : undefined} onClick={() => act(() => alignmentApi.exportReportDeck(unitId, year, period), false)}>{t('strategy.kpi.export_deck')}</button>
         </div>
+        <KpiReportTemplateCard t={t} canEdit={canEdit} onChange={setTemplate} />
         {report && <>
           <p className="impact-note" role="status">{fill(t('strategy.kpi.report_summary'), { measured: report.measured, missing: report.missing })}</p>
           <div className="impact-table-wrap"><table>

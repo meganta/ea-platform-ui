@@ -24,6 +24,8 @@ export interface TrackedKpi {
   measures: Record<string, KpiMeasure>
   schedule: Array<{ period: string; dueDate: string; status: 'RECORDED' | 'DUE' | 'OVERDUE' | 'UPCOMING' }>
 }
+/** The organization's KPI report template, as the server read it (never a storage key). */
+export interface KpiReportTemplate { fileName: string; size: number; uploadedAt: string; check: { ok: boolean; slides: number; summarySlots: number; detailSlide: boolean; language: 'AR' | 'EN'; problems: string[] } }
 export interface KpiReport { year: number; period: string; measured: number; missing: number; rows: Array<{ id: string; name: string; formula: string; frequency: KpiFrequency; target: string; unit: string; value: string; derived: boolean; previous: string; trend: 'UP' | 'DOWN' | 'SAME' | ''; onTarget: boolean | null; status: 'MEASURED' | 'MISSING'; comments?: Array<{ period: string; text: string }>; evidence?: Array<{ id: string; period: string; kind: 'FILE' | 'LINK'; name: string; url?: string }> }> }
 
 async function call<T>(path: string, method = 'GET', body?: object): Promise<T> {
@@ -77,5 +79,11 @@ export const alignmentApi = {
   removeEvidence: (kpiId: string, year: number, period: string, evidenceId: string) => call(`${evidencePath(kpiId, period)}/${encodeURIComponent(evidenceId)}?${q({ year })}`, 'DELETE'),
   report: (unitId: string, year: number, period: string) => call<KpiReport>(`/strategy-alignment/kpis/report?${q({ unitId, year, period })}`),
   exportReport: (unitId: string, year: number, period: string) => download(`/strategy-alignment/kpis/report/export?${q({ unitId, year, period })}`, `kpi-report-${year}-${period}.xlsx`),
+  reportTemplate: () => call<{ template: KpiReportTemplate | null }>('/strategy-alignment/kpis/report-template'),
+  uploadReportTemplate: (file: File) => upload<{ template: KpiReportTemplate | null }>('/strategy-alignment/kpis/report-template', file),
+  removeReportTemplate: () => call<{ removed: boolean }>('/strategy-alignment/kpis/report-template', 'DELETE'),
+  downloadReportTemplate: (fileName: string) => download('/strategy-alignment/kpis/report-template/file', fileName),
+  /** The period's KPI report as a PowerPoint in the organization's template. */
+  exportReportDeck: (unitId: string, year: number, period: string) => download(`/strategy-alignment/kpis/report/pptx?${q({ unitId, year, period })}`, `KPI-report-${year}-${period}.pptx`),
   setStrategyType: (refreshId: string, strategyType: string) => call(`/strategy-refreshes/${encodeURIComponent(refreshId)}/strategy-type`, 'POST', { strategyType }),
 }
