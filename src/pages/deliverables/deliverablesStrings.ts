@@ -11,7 +11,7 @@ export const VIEW_STATES = ['CURRENT', 'TRANSITION', 'TARGET'] as const
 
 export const DELIVERABLES_TRANSLATIONS: Record<string, Entry> = {
   ...OUTPUTS_TRANSLATIONS,
-  'nav.deliverables': e('EA Deliverables', 'مخرجات البنية المؤسسية'),
+  'nav.deliverables': e('DGA Requirements', 'متطلبات هيئة الحكومة الرقمية'),
   'deliv.title': e('EA Deliverables', 'مخرجات البنية المؤسسية'),
   'deliv.subtitle': e('Catalogues, documents and decks prepared from your organization\'s records', 'أدلة ووثائق وعروض تُعد من سجلات جهتك'),
   'deliv.help': e('Each deliverable is prepared on request from the module that owns the records - the Repository, Capability Management, Strategy, EA Views and Reference Architectures - in English or Arabic. Nothing is written by AI: values are the recorded ones, and anything not recorded is shown as not recorded. Some deliverables need a choice first, such as the views for the deck or the units that own the policies.', 'تُعد كل وثيقة عند الطلب من الوحدة التي تملك السجلات - المستودع وإدارة القدرات والاستراتيجية ومناظير البنية والبنى المرجعية - بالعربية أو الإنجليزية. لا يكتب الذكاء الاصطناعي أي محتوى: القيم هي المسجلة، وما لم يُسجل يُعرض على أنه غير مسجل. وتحتاج بعض الوثائق إلى اختيار أولاً، مثل المناظير في العرض أو الوحدات المالكة للسياسات.'),
