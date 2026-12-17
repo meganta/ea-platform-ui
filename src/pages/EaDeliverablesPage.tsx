@@ -3,30 +3,36 @@ import { useLang } from '../contexts/LangContext'
 import HelpTip from '../components/HelpTip'
 import { Choices, Deliverable, DeliverablesCatalogue, deliverablesApi } from './deliverables/deliverablesApi'
 import OutputsPortfolio from './deliverables/OutputsPortfolio'
+import SeamDashboard from './deliverables/SeamDashboard'
 import './deliverables/Deliverables.css'
 
 type Lang = 'EN' | 'AR'
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k) => String(vars[k] ?? ''))
 
-type Tab = 'outputs' | 'prepare'
+type Tab = 'outputs' | 'seam' | 'prepare'
+const TABS: Tab[] = ['outputs', 'seam', 'prepare']
 
 /** EA deliverables: the outputs the DGA requires (versions, approval, completeness, gaps) and files prepared from ArchMind's records. */
 export default function EaDeliverablesPage({ initialTab }: { initialTab?: Tab }) {
   const { t, isAR } = useLang()
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
-  const [tab, setTab] = useState<Tab>(initialTab || (params.get('tab') === 'prepare' ? 'prepare' : 'outputs'))
+  const [tab, setTab] = useState<Tab>(initialTab || (TABS.find(k => k === params.get('tab')) ?? 'outputs'))
+  const [openCode, setOpenCode] = useState<string | null>(params.get('output'))
   const pick = (next: Tab) => {
     setTab(next)
+    setOpenCode(null)
     try { const u = new URL(window.location.href); u.searchParams.set('tab', next); u.searchParams.delete('output'); window.history.replaceState(null, '', u.toString()) } catch { /* ignore */ }
   }
   return (
     <div className="dl-page" dir={isAR ? 'rtl' : 'ltr'}>
       <div className="dl-tabs" role="tablist" aria-label={t('deliv.title')}>
-        {(['outputs', 'prepare'] as Tab[]).map(k => (
+        {TABS.map(k => (
           <button key={k} role="tab" aria-selected={tab === k} className={`dl-tab${tab === k ? ' dl-tab-active' : ''}`} onClick={() => pick(k)}>{t(`dout.tab.${k}`)}</button>
         ))}
       </div>
-      {tab === 'outputs' ? <OutputsPortfolio initialCode={params.get('output')} /> : <PrepareFromRecords />}
+      {tab === 'outputs' && <OutputsPortfolio key={openCode || 'portfolio'} initialCode={openCode} />}
+      {tab === 'seam' && <SeamDashboard onOpenOutput={code => { setTab('outputs'); setOpenCode(code) }} />}
+      {tab === 'prepare' && <PrepareFromRecords />}
     </div>
   )
 }
