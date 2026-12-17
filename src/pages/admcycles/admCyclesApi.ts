@@ -61,9 +61,13 @@ export interface Options {
   views: Array<{ id: string; name: string; nameAr: string | null; domains: string[] }>
   scenarios: Array<{ id: string; name: string; type: string; horizonDate: string | null }>
 }
+export const IMPACT_ACTIONS = ['INTRODUCE', 'REMOVE', 'MODIFY'] as const
+export interface RecordedImpact { assetId: string; name: string; type: string; domain: string; action: string; note: string }
 export interface Impact {
   scenario: { id: string; name: string } | null
-  content: Array<{ name: string; type: string; domain: string; action: string }>
+  source?: 'SCENARIO' | 'RECORDED' | 'BOTH' | 'NONE'
+  recorded?: RecordedImpact[]
+  content: Array<{ name: string; type: string; domain: string; action: string; note?: string }>
   links: Array<{ source: string; target: string; type: string; action: string }>
   metaModel: Array<{ type: string; domain: string; objects: number; actions: string }>
   relationshipTypes: Array<{ type: string; links: number }>
@@ -129,6 +133,7 @@ export const admApi = {
   prefill: (cycleId: string, what: 'components' | 'initiatives', domain?: string) =>
     call<{ components?: DomainContent['components']; initiatives?: Initiative[]; note?: string }>(`${B}/${id(cycleId)}/prefill?what=${what}${domain ? `&domain=${domain}` : ''}`),
   impact: (cycleId: string) => call<Impact>(`${B}/${id(cycleId)}/impact`),
+  impactCandidates: (cycleId: string, search: string) => call<Array<{ id: string; name: string; assetType: string; domain: string | null }>>(`${B}/${id(cycleId)}/impact-candidates?search=${encodeURIComponent(search)}`),
   templates: () => call<TemplateInfo[]>(`${B}/templates`),
   uploadTemplate: (kind: DeliverableKind, file: File) => { const fd = new FormData(); fd.append('file', file); return call<TemplateInfo[]>(`${B}/templates/${kind}`, { method: 'POST', body: fd }) },
   removeTemplate: (kind: DeliverableKind) => call<TemplateInfo[]>(`${B}/templates/${kind}`, { method: 'DELETE' }),
