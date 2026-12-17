@@ -97,6 +97,19 @@ export interface OutputDetail {
 }
 
 /** An API error with the server's code (e.g. MINUTES_DO_NOT_NAME_DOCUMENT). */
+export type SeamAxisCode = 'AXIS_1' | 'AXIS_2' | 'AXIS_3' | 'AXIS_4'
+export interface SeamLevel extends Bilingual { level: number; from: number; to: number; durationAr: string; durationEn: string; outcome: 'REPORT' | 'CERTIFICATE' }
+export interface SeamCheck extends Bilingual { key: string; axis: SeamAxisCode; route: string; unit: 'COUNT' | 'PCT'; target: number; closeAr: string; closeEn: string; value: number | null; ratio: number | null }
+export interface SeamGap extends Bilingual { kind: 'OUTPUT_MISSING' | 'OUTPUT_INCOMPLETE' | 'OUTPUT_UNAPPROVED' | 'TOOL_BELOW_TARGET'; code: string; completeness?: number | null; value?: number | null; target?: number; unit?: 'COUNT' | 'PCT'; route?: string; closeAr?: string; closeEn?: string }
+export interface SeamAxis extends Bilingual {
+  code: SeamAxisCode; no: number; descAr: string; descEn: string
+  documents: { score: number | null; total: number; uploaded: number; approved: number; outputs: Array<{ code: string; completeness: number | null; approved: boolean; exists: boolean }> }
+  tool: { score: number | null; checks: SeamCheck[]; measured: number }
+  achievement: number | null
+  gaps: SeamGap[]
+}
+export interface SeamDashboard { generatedAt: string; levels: SeamLevel[]; axes: SeamAxis[]; summary: { overall: number | null; weakest: SeamAxisCode | null }; axisCount: number }
+
 export class ApiError extends Error { constructor(message: string, readonly code?: string) { super(message) } }
 
 const authOnly = () => (getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) as Record<string, string>
@@ -117,6 +130,7 @@ const O = () => `${API_BASE}/ea-deliverables/outputs`
 
 export const outputsApi = {
   portfolio: async (): Promise<Portfolio> => json(await fetch(O(), { headers: headers() })),
+  seam: async (): Promise<SeamDashboard> => json(await fetch(`${O()}/seam`, { headers: headers() })),
   detail: async (code: string): Promise<OutputDetail> => json(await fetch(`${O()}/${encodeURIComponent(code)}`, { headers: headers() })),
   upload: async (code: string, file: File, fields: { version: string; issuedAt?: string; notes?: string }): Promise<OutputVersion> => {
     const form = new FormData()

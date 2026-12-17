@@ -112,3 +112,32 @@
 .do-danger { color: var(--danger); }
 .do-group { display: flex; flex-direction: column; gap: 6px; }
 .do-annual { margin-inline-start: 6px; background: rgba(3, 105, 161, 0.12); color: var(--accent); }
+
+/* SEAM maturity axes */
+.sm-levels { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.sm-level { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
+.sm-level-no { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.sm-level-meta { font-size: 11.5px; color: var(--text-dim); display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-bottom: 2px; }
+.sm-cert { background: rgba(22, 163, 74, 0.12); color: var(--success); }
+.sm-axes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.sm-axis { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sm-axis-head { display: flex; align-items: center; gap: 8px; }
+.sm-axis-title { flex: 1; margin: 0; }
+.sm-score { font-size: 22px; font-weight: 700; }
+.sm-t-ok { color: var(--success); }
+.sm-t-warn { color: var(--warning); }
+.sm-t-bad { color: var(--danger); }
+.sm-meter { display: flex; flex-direction: column; gap: 4px; }
+.sm-meter .do-bar-track { display: block; width: 100%; }
+.sm-meter-label { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--text-dim); }
+.sm-tile-small { font-size: 15px; }
+.sm-detail { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+.sm-h4 { margin: 4px 0 0; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+.sm-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
+.sm-list li { display: inline-flex; gap: 6px; align-items: center; }
+.sm-gaps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.sm-gap-tool { background: rgba(217, 119, 6, 0.12); color: var(--warning); }
+@media (max-width: 900px) {
+  .sm-axes { grid-template-columns: 1fr; }
+  .sm-levels { grid-template-columns: 1fr; }
+}

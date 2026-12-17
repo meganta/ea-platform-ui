@@ -2,6 +2,7 @@
 // Deliverable titles and summaries come from the backend catalogue in both languages.
 
 import { OUTPUTS_TRANSLATIONS } from './outputsStrings'
+import { SEAM_TRANSLATIONS } from './seamStrings'
 
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
@@ -11,6 +12,7 @@ export const VIEW_STATES = ['CURRENT', 'TRANSITION', 'TARGET'] as const
 
 export const DELIVERABLES_TRANSLATIONS: Record<string, Entry> = {
   ...OUTPUTS_TRANSLATIONS,
+  ...SEAM_TRANSLATIONS,
   'nav.deliverables': e('DGA Requirements', 'متطلبات هيئة الحكومة الرقمية'),
   'deliv.title': e('EA Deliverables', 'مخرجات البنية المؤسسية'),
   'deliv.subtitle': e('Catalogues, documents and decks prepared from your organization\'s records', 'أدلة ووثائق وعروض تُعد من سجلات جهتك'),
