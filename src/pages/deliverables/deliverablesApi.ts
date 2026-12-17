@@ -65,3 +65,76 @@ export const deliverablesApi = {
     return name
   },
 }
+
+// ── Required EA outputs (DGA) ──────────────────────────────────────────────
+export type OutputState = 'NOT_STARTED' | 'ASSESSING' | 'IN_PROGRESS' | 'COMPLETE_UNAPPROVED' | 'APPROVED'
+export type SectionStatus = 'COVERED' | 'PARTIAL' | 'MISSING' | 'UNVERIFIED' | 'NOT_ASSESSED'
+export interface Bilingual { ar: string; en: string }
+export interface OutputSource extends Bilingual { route: string }
+export interface Completeness { overall: number | null; content: number | null; structure: number | null; covered: number; total: number }
+export interface OutputGap { key: string; kind: 'DOCUMENT' | 'SECTION' | 'STRUCTURE' | 'APPROVAL'; status?: SectionStatus; ar: string; en: string; closeAr: string; closeEn: string; route?: string }
+export interface PortfolioOutput {
+  code: string; no: number; ar: string; en: string; approval: string; approvalLabel: Bilingual; partialSource: boolean; sectionCount: number
+  sources: OutputSource[]; versionCount: number; state: OutputState
+  latest: { id: string; version: string; status: string; issuedAt: string | null; createdAt: string; fileName: string; assessmentStatus: string; completeness: Completeness | null } | null
+  approvedVersion: { id: string; version: string; approvedAt: string | null; approvedBy: string | null } | null
+  gaps: OutputGap[]
+}
+export interface Portfolio { outputs: PortfolioOutput[]; summary: { total: number; approved: number; notStarted: number; inProgress: number; averageCompleteness: number | null } }
+export interface OutputSection extends Bilingual { key: string; source?: OutputSource }
+export interface DecidedSection { key: string; status: SectionStatus; pages: number[]; quote: string | null; note: string | null; basis: 'TEXT_CHECK' | 'AI' | 'PERSON' }
+export interface OutputVersion {
+  id: string; outputCode: string; version: string; title: string | null; status: 'DRAFT' | 'APPROVED'; issuedAt: string | null; notes: string | null
+  fileName: string; size: number; pageCount: number | null; approvedAt: string | null; approvedBy: string | null; approvalNote: string | null
+  approvalFileName: string | null; hasApprovalFile: boolean; assessmentStatus: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; assessmentError: string | null
+  assessedAt: string | null; sections: DecidedSection[] | null; limitations: string[]; completeness: Completeness | null; createdAt: string
+}
+export interface OutputDetail {
+  output: { code: string; no: number; ar: string; en: string; approval: string; approvalLabel: Bilingual; partialSource?: boolean; sections: OutputSection[]; sources: OutputSource[] }
+  versions: OutputVersion[]
+  gaps: OutputGap[]
+}
+
+/** An API error with the server's code (e.g. MINUTES_DO_NOT_NAME_DOCUMENT). */
+export class ApiError extends Error { constructor(message: string, readonly code?: string) { super(message) } }
+
+const authOnly = () => (getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) as Record<string, string>
+async function failCoded(res: Response): Promise<never> {
+  const body = await res.json().catch(() => ({}))
+  const m = body?.message
+  const message = typeof m === 'object' && m ? m.message : Array.isArray(m) ? m.join('; ') : m
+  throw new ApiError(message || `HTTP ${res.status}`, body?.code || (typeof m === 'object' ? m?.code : undefined))
+}
+async function json<T>(res: Response): Promise<T> { if (!res.ok) return failCoded(res); return res.json() }
+async function saveFrom(res: Response, fallback: string): Promise<string> {
+  if (!res.ok) return failCoded(res)
+  const name = fileNameOf(res.headers.get('content-disposition'), fallback)
+  save(await res.blob(), name)
+  return name
+}
+const O = () => `${API_BASE}/ea-deliverables/outputs`
+
+export const outputsApi = {
+  portfolio: async (): Promise<Portfolio> => json(await fetch(O(), { headers: headers() })),
+  detail: async (code: string): Promise<OutputDetail> => json(await fetch(`${O()}/${encodeURIComponent(code)}`, { headers: headers() })),
+  upload: async (code: string, file: File, fields: { version: string; issuedAt?: string; notes?: string }): Promise<OutputVersion> => {
+    const form = new FormData()
+    form.append('file', file)
+    Object.entries(fields).forEach(([k, v]) => { if (v) form.append(k, v) })
+    return json(await fetch(`${O()}/${encodeURIComponent(code)}/versions`, { method: 'POST', headers: authOnly(), body: form }))
+  },
+  approve: async (id: string, file: File, fields: { approvedAt?: string; approvedBy?: string; note?: string; confirmNamed?: boolean }): Promise<OutputVersion> => {
+    const form = new FormData()
+    form.append('file', file)
+    Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== '' && v !== false) form.append(k, String(v)) })
+    return json(await fetch(`${O()}/versions/${id}/approval`, { method: 'POST', headers: authOnly(), body: form }))
+  },
+  revokeApproval: async (id: string): Promise<OutputVersion> => json(await fetch(`${O()}/versions/${id}/approval`, { method: 'DELETE', headers: headers() })),
+  reassess: async (id: string): Promise<OutputVersion> => json(await fetch(`${O()}/versions/${id}/assess`, { method: 'POST', headers: headers() })),
+  setSection: async (id: string, key: string, status: string, note?: string): Promise<OutputVersion> =>
+    json(await fetch(`${O()}/versions/${id}/sections/${encodeURIComponent(key)}`, { method: 'PUT', headers: headers(), body: JSON.stringify({ status, note }) })),
+  remove: async (id: string) => json(await fetch(`${O()}/versions/${id}`, { method: 'DELETE', headers: headers() })),
+  downloadVersion: async (id: string, fallback: string) => saveFrom(await fetch(`${O()}/versions/${id}/file`, { headers: headers() }), fallback),
+  downloadMinutes: async (id: string) => saveFrom(await fetch(`${O()}/versions/${id}/approval/file`, { headers: headers() }), 'minutes'),
+  downloadRegister: async (language: 'AR' | 'EN') => saveFrom(await fetch(`${O()}/register.xlsx?language=${language}`, { headers: headers() }), 'EA outputs register.xlsx'),
+}

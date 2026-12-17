@@ -1,6 +1,8 @@
 // EA Deliverables strings (EN/AR), merged into LangContext's TRANSLATIONS.
 // Deliverable titles and summaries come from the backend catalogue in both languages.
 
+import { OUTPUTS_TRANSLATIONS } from './outputsStrings'
+
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
 
@@ -8,6 +10,7 @@ export const DELIVERABLE_FORMATS = ['XLSX', 'DOCX', 'PPTX', 'ZIP'] as const
 export const VIEW_STATES = ['CURRENT', 'TRANSITION', 'TARGET'] as const
 
 export const DELIVERABLES_TRANSLATIONS: Record<string, Entry> = {
+  ...OUTPUTS_TRANSLATIONS,
   'nav.deliverables': e('EA Deliverables', 'مخرجات البنية المؤسسية'),
   'deliv.title': e('EA Deliverables', 'مخرجات البنية المؤسسية'),
   'deliv.subtitle': e('Catalogues, documents and decks prepared from your organization\'s records', 'أدلة ووثائق وعروض تُعد من سجلات جهتك'),
