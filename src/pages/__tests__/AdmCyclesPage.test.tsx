@@ -139,6 +139,7 @@ describe('AdmCyclesPage', () => {
     fireEvent.change(screen.getByLabelText('ac.file_note'), { target: { value: 'automation study' } })
     fireEvent.click(screen.getAllByText('ac.save').slice(-1)[0])
     expect(await screen.findByText('study.pdf')).toBeInTheDocument()
+    expect(screen.getByText('study.pdf').parentElement!.textContent).not.toMatch(/v1/) // supporting documents are not versions of one file
     const body = fetch.mock.calls.find(c => c[0].endsWith('/deliverables/original'))![1].body as FormData
     expect(body.get('kind')).toBe('SUPPORTING')
     expect(body.get('note')).toBe('automation study')
