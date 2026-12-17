@@ -115,3 +115,23 @@ describe('on a wide screen the menu is docked beside the page', () => {
     expect(container.firstChild).toHaveClass('sidebar-visible');
   });
 });
+
+describe('Reports is an expandable group of three reports', () => {
+  const links = () => screen.getAllByRole('link').map(a => a.getAttribute('href'));
+  it('expands to the reports the role may read', () => {
+    mockPerms = ['DesignReview.View', 'EaServices.View'];
+    render(<Layout />);
+    const group = screen.getByRole('button', { name: /rep\.nav\.group/ });
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(links()).not.toContain('/reports/compliance');
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'true');
+    expect(links()).toEqual(expect.arrayContaining(['/reports/compliance', '/reports/requests']));
+    expect(links()).not.toContain('/reports/savings');
+  });
+  it('is hidden when no report is readable', () => {
+    mockPerms = ['Innovation.View'];
+    render(<Layout />);
+    expect(screen.queryByRole('button', { name: /rep\.nav\.group/ })).not.toBeInTheDocument();
+  });
+});
