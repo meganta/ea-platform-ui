@@ -4,7 +4,7 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import OutputsPortfolio from '../OutputsPortfolio'
 import EaDeliverablesPage from '../../EaDeliverablesPage'
 import { DELIVERABLES_TRANSLATIONS } from '../deliverablesStrings'
-import { ASSESSMENT_STATUSES, LIMITATIONS, OUTPUT_STATES, SECTION_BASES, SECTION_STATUSES, VERSION_STATUSES } from '../outputsStrings'
+import { ASSESSMENT_STATUSES, LIMITATIONS, OUTPUT_KINDS, OUTPUT_STATES, SECTION_BASES, SECTION_STATUSES, VERSION_STATUSES } from '../outputsStrings'
 
 let mockRole = 'ARCHITECT'
 jest.mock('../../../contexts/LangContext', () => ({ useLang: () => ({ t: (k: string) => k, isAR: false }) }))
@@ -14,9 +14,11 @@ jest.mock('../../../lib/api', () => ({ API_BASE: 'http://api', getToken: () => '
 
 const completeness = { overall: 78, content: 70, structure: 100, covered: 7, total: 9 }
 const portfolio = {
-  summary: { total: 18, approved: 1, notStarted: 16, inProgress: 1, averageCompleteness: 78 },
+  summary: { byKind: { DOCUMENT: { total: 14, approved: 1, notStarted: 12 }, PLAN: { total: 4, approved: 0, notStarted: 4 }, REPORT: { total: 10, approved: 0, notStarted: 10 } }, total: 28, approved: 1, notStarted: 16, inProgress: 1, averageCompleteness: 78 },
   outputs: [
     { code: 'DGA-12', no: 12, ar: 'وثيقة مبادئ البنية المؤسسية', en: 'EA principles', approval: 'EA_COMMITTEE', approvalLabel: { ar: 'لجنة', en: 'EA governance committee' }, partialSource: false, sectionCount: 5, sources: [], versionCount: 0, state: 'NOT_STARTED', latest: null, approvedVersion: null, gaps: [{ key: 'DOCUMENT', kind: 'DOCUMENT', ar: 'لم تُرفع', en: 'Not uploaded', closeAr: 'x', closeEn: 'y' }] },
+    { code: 'DGA-R03', kind: 'REPORT', no: 3, ar: 'تقرير الامتثال', en: 'SLA compliance report', approval: 'NOT_SPECIFIED', approvalLabel: { ar: 'لم تحدد', en: 'Not specified by the DGA' }, partialSource: false, sectionCount: 8, sources: [], versionCount: 0, state: 'NOT_STARTED', latest: null, approvedVersion: null, gaps: [] },
+    { code: 'DGA-R08', kind: 'REPORT', annual: true, no: 8, ar: 'تقرير إنجاز', en: 'Directions achievement report', approval: 'NOT_SPECIFIED', approvalLabel: { ar: 'لم تحدد', en: 'Not specified by the DGA' }, partialSource: false, sectionCount: 11, sources: [], versionCount: 0, state: 'NOT_STARTED', latest: null, approvedVersion: null, gaps: [] },
     { code: 'DGA-13', no: 13, ar: 'وثيقة النموذج العام', en: 'EA meta model', approval: 'EA_COMMITTEE', approvalLabel: { ar: 'لجنة', en: 'EA governance committee' }, partialSource: false, sectionCount: 9, sources: [], versionCount: 1, state: 'IN_PROGRESS', latest: { id: 'v1', version: '5.1', status: 'DRAFT', issuedAt: null, createdAt: '2026-12-17', fileName: 'model.pptx', assessmentStatus: 'DONE', completeness }, approvedVersion: null, gaps: [{ key: 'LEVELS', kind: 'SECTION', ar: 'a', en: 'Levels: missing', closeAr: 'b', closeEn: 'Complete it', route: '/meta-model' }, { key: 'APPROVAL', kind: 'APPROVAL', ar: 'c', en: 'Not approved', closeAr: 'd', closeEn: 'Attach minutes' }] },
   ],
 }
@@ -33,7 +35,7 @@ const detail = {
   output: { code: 'DGA-13', no: 13, ar: 'وثيقة النموذج العام', en: 'EA meta model', approval: 'EA_COMMITTEE', approvalLabel: { ar: 'لجنة', en: 'EA governance committee' }, sources: [{ route: '/meta-model', ar: 'النموذج', en: 'Meta Model' }],
     sections: [{ key: 'BLOCKS', ar: 'وحدات', en: 'Building blocks' }, { key: 'LEVELS', ar: 'مستويات', en: 'Component levels' }] },
   versions: [version],
-  gaps: portfolio.outputs[1].gaps,
+  gaps: portfolio.outputs.find(o => o.code === 'DGA-13')!.gaps,
 }
 
 const ok = (body: any) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body), headers: { get: () => null } })
@@ -60,7 +62,11 @@ describe('OutputsPortfolio', () => {
     expect(row).toHaveTextContent('78%')
     expect(row).toHaveTextContent('dout.gaps_n')
     expect(screen.getByTestId('output-DGA-12')).toHaveTextContent('dout.state.NOT_STARTED')
-    expect(screen.getByText('dout.tile.total').previousSibling).toHaveTextContent('18')
+    expect(screen.getByText('dout.tile.total').previousSibling).toHaveTextContent('28')
+    expect(screen.getByTestId('group-REPORT')).toContainElement(screen.getByTestId('output-DGA-R03'))
+    expect(screen.getByTestId('group-DOCUMENT')).toContainElement(screen.getByTestId('output-DGA-13'))
+    expect(screen.queryByTestId('group-PLAN')).toBeNull()
+    expect(screen.getByTestId('output-DGA-R08')).toHaveTextContent('dout.annual')
   })
 
   it('opens a document: gaps with how to close, sections with pages and evidence, versions', async () => {
@@ -161,6 +167,7 @@ describe('outputs strings', () => {
     const keys = [
       ...OUTPUT_STATES.map(s => `dout.state.${s}`), ...SECTION_STATUSES.map(s => `dout.status.${s}`), ...SECTION_BASES.map(s => `dout.basis.${s}`),
       ...ASSESSMENT_STATUSES.map(s => `dout.assess.${s}`), ...LIMITATIONS.map(s => `dout.limit.${s}`), ...VERSION_STATUSES.map(s => `dout.v.status.${s}`),
+      ...OUTPUT_KINDS.flatMap(k => [`dout.kind.${k}`, `dout.kind_help.${k}`]),
       'dout.tab.outputs', 'dout.tab.prepare',
     ]
     expect(keys.filter(k => !has(k))).toEqual([])

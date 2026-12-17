@@ -4,6 +4,7 @@
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
 
+export const OUTPUT_KINDS = ['DOCUMENT', 'PLAN', 'REPORT'] as const
 export const OUTPUT_STATES = ['NOT_STARTED', 'ASSESSING', 'IN_PROGRESS', 'COMPLETE_UNAPPROVED', 'APPROVED'] as const
 export const SECTION_STATUSES = ['COVERED', 'PARTIAL', 'MISSING', 'UNVERIFIED', 'NOT_ASSESSED'] as const
 export const SECTION_BASES = ['TEXT_CHECK', 'AI', 'PERSON'] as const
@@ -15,9 +16,17 @@ export const OUTPUTS_TRANSLATIONS: Record<string, Entry> = {
   'dout.tab.outputs': e('Required EA outputs (DGA)', 'مخرجات البنية المؤسسية المطلوبة (الهيئة)'),
   'dout.tab.prepare': e('Prepare from ArchMind records', 'إعداد من سجلات ArchMind'),
   'dout.title': e('Required EA outputs', 'مخرجات البنية المؤسسية المطلوبة'),
-  'dout.subtitle': e('The 18 documents the Digital Government Authority requires, with their approval, completeness and gaps', 'الوثائق الثماني عشرة التي تطلبها هيئة الحكومة الرقمية، مع الاعتماد والاكتمال والفجوات'),
+  'dout.subtitle': e('The documents, plans and reports the Digital Government Authority requires, with their approval, completeness and gaps', 'الوثائق والخطط والتقارير التي تطلبها هيئة الحكومة الرقمية، مع الاعتماد والاكتمال والفجوات'),
   'dout.help': e('Each document the DGA requires is listed with the approval it needs and the content it must contain. Upload each version you finish: ArchMind reads it, checks the unified structure (contents, versions, approvals, definitions) from its text and checks every required section with the AI, which must cite the page and a passage from it - anything it cannot show on a page is "not verified", never complete. Gaps say how to close them and where in ArchMind. A version is approved only when the signed committee minutes are attached; only the latest approved version is sent to the DGA.', 'تُعرض كل وثيقة تطلبها الهيئة مع جهة اعتمادها والمحتوى المطلوب فيها. ارفع كل إصدار تنتهي منه: يقرؤه ArchMind ويتحقق من الهيكل الموحد (المحتويات والإصدارات والاعتمادات والتعريفات) من نصه، ويفحص كل قسم مطلوب بالذكاء الاصطناعي الذي يجب أن يذكر الصفحة ونصًا منها - وما لا يستطيع إثباته في صفحة يظهر «لم يُتحقق منه» ولا يُعد مكتملًا. توضح الفجوات طريقة سدها ومكانها في ArchMind. لا يُعد الإصدار معتمدًا إلا بإرفاق محضر اللجنة الموقّع، ويُرسل للهيئة آخر إصدار معتمد فقط.'),
-  'dout.tile.total': e('Required documents', 'الوثائق المطلوبة'),
+  'dout.tile.total': e('Required outputs', 'المخرجات المطلوبة'),
+  'dout.kind.DOCUMENT': e('Documents', 'الوثائق'),
+  'dout.kind.PLAN': e('Plans', 'الخطط'),
+  'dout.kind.REPORT': e('Reports', 'التقارير'),
+  'dout.kind_count': e('{approved} of {total} approved', '{approved} من {total} معتمدة'),
+  'dout.kind_help.DOCUMENT': e('The EA documents in the DGA outputs list, with the approval level the DGA sets for each.', 'وثائق البنية المؤسسية في قائمة مخرجات الهيئة، مع جهة الاعتماد التي تحددها الهيئة لكل وثيقة.'),
+  'dout.kind_help.PLAN': e('The plans in the DGA outputs list (operational, awareness, emerging technology feasibility, capability development). Upload each year\'s plan as a new version.', 'الخطط في قائمة مخرجات الهيئة (التشغيلية، التوعية، جدوى التقنيات الناشئة، تطوير القدرات). ارفع خطة كل سنة إصدارًا جديدًا.'),
+  'dout.kind_help.REPORT': e('The reports the digital excellence assessment asks for, with their minimum content. The DGA sets no approver for them: approve them under your governance.', 'التقارير التي يطلبها تقييم شهادة التميز الرقمي بمحتواها الأدنى. لا تحدد الهيئة جهة اعتمادها: اعتمدها حسب حوكمة الجهة.'),
+  'dout.annual': e('Annual', 'سنوي'),
   'dout.tile.approved': e('Approved', 'معتمدة'),
   'dout.tile.in_progress': e('In progress', 'قيد العمل'),
   'dout.tile.not_started': e('Not uploaded', 'لم تُرفع'),
