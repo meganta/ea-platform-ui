@@ -8,6 +8,8 @@ export const GAP_CATEGORIES = ['IMPROVE_EXISTING', 'PLANNED_IN_DT_ROADMAP', 'NEW
 export const DECISIONS = ['ACQUIRE', 'CONSOLIDATE', 'SUSTAIN'] as const
 export const COMPLEXITY = ['', 'FAVOURABLE', 'CHALLENGING', 'COMPLEX'] as const
 export const PRIORITIES = ['HIGH', 'MEDIUM', 'LOW', 'WAITLIST'] as const
+/** The committee's decision on an initiative ('' = not recorded); a rejected one is kept but never ranked or put on the roadmap. */
+export const INIT_DECISIONS = ['', 'APPROVED', 'REJECTED'] as const
 export const KINDS = ['CHARTER', 'DOMAIN', 'GAP_ANALYSIS', 'ROADMAP', 'CYCLE_DOCUMENT', 'COMPLETION_REPORT'] as const
 export type DeliverableKind = typeof KINDS[number]
 /** The prioritisation method of the EA roadmap: mandatory check, then six weighted criteria. */
@@ -37,6 +39,7 @@ export interface Initiative {
   code: string; name: string; sponsor: string; description: string; scope: string; priority: string; start: string; end: string
   alignment: string; existing: string; outcomes: string; steps: string[]; stakeholders: string[]; dependencies: string; achieved: string
   costCapex: string; costOpex: string; complexity: string
+  decision?: string; decisionNote?: string
   mandatory?: Partial<Record<typeof MANDATORY[number], boolean>>
   scores?: Partial<Record<string, { score: number | null; reason: string }>>
 }
@@ -47,7 +50,7 @@ export interface Content {
   changeImpact: Row[]; kpis: Row[]; feedback: { buildingBlocks: Row[]; attributes: Row[]; viewpoints: Row[] }
 }
 export interface Check { code: string; text: string }
-export interface Priority { total: number | null; band: string | null; rank: number | null; mandatory: boolean; scored: number }
+export interface Priority { total: number | null; band: string | null; rank: number | null; mandatory: boolean; scored: number; rejected?: boolean }
 export interface CycleSummary {
   id: string; name: string; code: string; status: CycleStatus; domains: CycleDomain[]; stages: string[]
   strategicGoal: string; dtGoal: string; eaGoal: string; createdAt: string; deliverables: number; lastGenerated: string | null

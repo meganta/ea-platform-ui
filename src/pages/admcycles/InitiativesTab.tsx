@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { COMPLEXITY, CRITERIA, Initiative, MANDATORY, PRIORITIES, admApi } from './admCyclesApi'
+import { COMPLEXITY, CRITERIA, INIT_DECISIONS, Initiative, MANDATORY, PRIORITIES, admApi } from './admCyclesApi'
 import { ErrorBox, LinesEditor, SectionCard, TextField } from './shared'
 import type { TabProps } from './Workspace'
 
 const blank = (n: number): Initiative => ({
   code: `I${String(n).padStart(2, '0')}`, name: '', sponsor: '', description: '', scope: '', priority: 'MEDIUM', start: '', end: '', alignment: '', existing: '', outcomes: '',
-  steps: [], stakeholders: [], dependencies: '', achieved: '', costCapex: '', costOpex: '', complexity: '', mandatory: {}, scores: {},
+  steps: [], stakeholders: [], dependencies: '', achieved: '', costCapex: '', costOpex: '', complexity: '', decision: '', decisionNote: '', mandatory: {}, scores: {},
 })
 const HALF = /^\d{4}-H[12]$/
 
@@ -47,7 +47,8 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
             <div key={i} className="ac-init">
               <button type="button" className="ac-init-head" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                 <span className="ac-code">{x.code}</span> <strong>{x.name || t('ac.unnamed')}</strong>
-                <span className="ac-init-score">{p?.band ? `${t(`ac.priority.${p.band}`)} · ${p.total === null ? '—' : `${p.total}/100`} · #${p.rank}` : p ? t('ac.not_scored') : t('ac.unsaved')}</span>
+                {x.decision === 'REJECTED' && <span className="ac-badge ac-badge-rejected">{t('ac.decision.REJECTED')}</span>}
+                <span className="ac-init-score">{x.decision === 'REJECTED' ? t('ac.rejected_not_ranked') : p?.band ? `${t(`ac.priority.${p.band}`)} · ${p.total === null ? '—' : `${p.total}/100`} · #${p.rank}` : p ? t('ac.not_scored') : t('ac.unsaved')}</span>
               </button>
               {open === i && (
                 <div className="ac-init-body">
@@ -71,7 +72,15 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
                       </select>
                       <div className="ac-hint">{t('ac.hint.priority')}</div>
                     </div>
+                    <div className="ac-field">
+                      <label htmlFor={`${id}-dec`} className="ac-label">{t('ac.f.decision')}</label>
+                      <select id={`${id}-dec`} className="ac-input" value={x.decision || ''} disabled={!canEdit} onChange={e => set(i, { decision: e.target.value })}>
+                        {INIT_DECISIONS.map(c => <option key={c} value={c}>{t(`ac.decision.${c || 'none'}`)}</option>)}
+                      </select>
+                      <div className="ac-hint">{t('ac.hint.decision')}</div>
+                    </div>
                   </div>
+                  {x.decision === 'REJECTED' && <TextField id={`${id}-decn`} label={t('ac.f.decisionNote')} value={x.decisionNote || ''} onChange={v => set(i, { decisionNote: v })} disabled={!canEdit} rows={2} />}
                   <TextField id={`${id}-desc`} label={t('ac.f.description')} value={x.description} onChange={v => set(i, { description: v })} disabled={!canEdit} rows={3} />
                   <TextField id={`${id}-out`} label={t('ac.f.outcomes')} value={x.outcomes} onChange={v => set(i, { outcomes: v })} disabled={!canEdit} rows={2} />
                   <LinesEditor id={`${id}-steps`} label={t('ac.f.steps')} value={x.steps} onChange={v => set(i, { steps: v })} disabled={!canEdit} />
