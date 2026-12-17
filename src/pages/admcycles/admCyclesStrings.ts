@@ -8,6 +8,7 @@ const e = (EN: string, AR: string): Entry => ({ EN, AR })
 export const AC_WS_TABS = ['overview', 'charter', 'domains', 'future', 'gaps', 'initiatives', 'requirements', 'impact', 'deliverables']
 export const AC_PROBLEMS = ['NAME_TOO_SHORT', 'NAME_GENERIC', 'STRATEGIC_GOAL_MISSING', 'DT_GOAL_MISSING', 'EA_GOAL_MISSING', 'NAME_REPEATS_GOAL', 'NO_DOMAIN', 'NO_OUTPUTS', 'OUTPUT_WITHOUT_SCOPE', 'NO_EA_REQUIREMENTS', 'NO_STAKEHOLDERS', 'NO_COMMITTEE']
 export const AC_ACTIONS = ['INTRODUCE', 'REMOVE', 'RESTORE', 'MODIFY', 'ADD', 'REMOVE_LINK']
+export const AC_IMPACT_SOURCES = ['SCENARIO', 'RECORDED', 'BOTH', 'NONE']
 
 export const AC_DYNAMIC_KEYS: string[] = [
   ...STATUSES.map(x => `ac.status.${x}`), ...STATUSES.map(x => `ac.move.${x}`), ...DOMAINS.map(x => `ac.domain.${x}`), ...STAGES.map(x => `ac.stage.${x}`),
@@ -15,7 +16,7 @@ export const AC_DYNAMIC_KEYS: string[] = [
   ...AC_PROBLEMS.map(x => `ac.problem.${x}`), ...GAP_CATEGORIES.map(x => `ac.gapcat.${x}`), ...DECISIONS.map(x => `ac.decision.${x}`),
   ...COMPLEXITY.map(x => `ac.complexity.${x || 'none'}`), ...PRIORITIES.map(x => `ac.priority.${x}`), ...KINDS.map(x => `ac.kind.${x}`),
   ...MANDATORY.map(x => `ac.mand.${x}`), ...CRITERIA.map(x => `ac.crit.${x.key}`), ...['none', '0', '1', '2', '3', '4', '5'].map(x => `ac.maturity.${x}`),
-  ...[1, 2, 3, 4, 5].map(x => `ac.scale.${x}`), ...['buildingBlocks', 'attributes', 'viewpoints'].map(x => `ac.fb.${x}`), ...AC_ACTIONS.map(x => `ac.action.${x}`),
+  ...[1, 2, 3, 4, 5].map(x => `ac.scale.${x}`), ...['buildingBlocks', 'attributes', 'viewpoints'].map(x => `ac.fb.${x}`), ...AC_ACTIONS.map(x => `ac.action.${x}`), ...AC_IMPACT_SOURCES.map(x => `ac.impact.source.${x}`),
 ]
 
 const F: Record<string, Entry> = {
@@ -45,7 +46,7 @@ const F: Record<string, Entry> = {
   achieved: e('What has been achieved', 'ما تم تحقيقه'), prioritisation: e('Notes on prioritisation', 'ملاحظات على تحديد الأولويات'),
   change: e('Change', 'التغيير'), actual: e('Achieved', 'المتحقق'), stakeholder: e('Stakeholder', 'صاحب العلاقة'), item: e('Item', 'العنصر'), feedback: e('Feedback', 'الملاحظة'),
   type: e('Type', 'النوع'), objects: e('Objects', 'عدد العناصر'), actions: e('Changes', 'التغييرات'), relationship: e('Relationship', 'العلاقة'), links: e('Links', 'عدد الروابط'),
-  targetObject: e('To', 'إلى'), action: e('Change', 'التغيير'),
+  targetObject: e('To', 'إلى'), action: e('Change', 'التغيير'), impactNote: e('Note', 'ملاحظة'),
   name_help: e('Name the specific change, e.g. "Integrate platform X with platform Y" - not "EA development cycle"', 'سمّ التغيير المحدد، مثل «دمج منصة X مع منصة Y» وليس «دورة تطوير البنية المؤسسية»'),
   chain_help: e('DGA: a correct cycle is linked to the organization strategic goal, the digital transformation goal and the EA goal it serves, and its name states the change.', 'هيئة الحكومة الرقمية: الدورة الصحيحة مرتبطة بالهدف الاستراتيجي للجهة وهدف التحول الرقمي وهدف البنية المؤسسية التي تخدمها، ويعبر اسمها عن التغيير المحدد.'),
 }
@@ -105,6 +106,11 @@ export const AC_TRANSLATIONS: Record<string, Entry> = {
   'ac.tpl.stage': e('Stage', 'المرحلة'), 'ac.tpl.per_domain': e('one per domain', 'لكل مجال'), 'ac.tpl.placeholders': e('placeholders', 'عنصر نائب'),
   'ac.tpl.none': e('No template saved yet', 'لم يُحفظ قالب بعد'), 'ac.tpl.none_generate': e('Upload this deliverable\'s template in Templates first', 'ارفع قالب هذا المخرج من تبويب القوالب أولاً'),
   'ac.tpl.upload': e('Upload template', 'رفع القالب'), 'ac.tpl.replace': e('Replace', 'استبدال'), 'ac.tpl.remove_confirm': e('Remove this template?', 'حذف هذا القالب؟'),
+  'ac.impact.recorded': e('Repository objects the cycle changes', 'عناصر المستودع التي تغيرها الدورة'),
+  'ac.impact.recorded_help': e('Choose the Repository objects the cycle adds, retires or changes. Used with the linked target state (if any) for the impact the cycle document and report state. Needed for cycles run before ArchMind, which have no target state.', 'اختر عناصر المستودع التي تضيفها الدورة أو توقفها أو تغيرها. تُستخدم مع الحالة المستهدفة المرتبطة (إن وجدت) في الأثر الذي تبينه وثيقة الدورة وتقريرها. ضرورية للدورات المنفذة قبل ArchMind والتي لا حالة مستهدفة لها.'),
+  'ac.impact.search': e('Search the Repository by name', 'ابحث في المستودع بالاسم'),
+  'ac.impact.source.SCENARIO': e('from the target state', 'من الحالة المستهدفة'), 'ac.impact.source.RECORDED': e('from the objects recorded on the cycle', 'من العناصر المسجلة في الدورة'),
+  'ac.impact.source.BOTH': e('from the target state and the objects recorded on the cycle', 'من الحالة المستهدفة والعناصر المسجلة في الدورة'), 'ac.impact.source.NONE': e('nothing recorded yet', 'لم يُسجل شيء بعد'),
   'ac.original': e('Original', 'الأصل'), 'ac.file_note': e('Note', 'ملاحظة'), 'ac.issued': e('Issued', 'تاريخ الإصدار'), 'ac.file': e('File', 'الملف'),
   'ac.add_original': e('Add the original file', 'إضافة الملف الأصلي'), 'ac.kind.SUPPORTING': e('Supporting documents', 'الوثائق الداعمة'),
   'ac.supporting_help': e('Studies, inventories and other files the cycle produced', 'الدراسات والحصر والملفات الأخرى التي أنتجتها الدورة'),

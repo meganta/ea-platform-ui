@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
-import { Cycle, DeliverableFile, DeliverableKind, Impact, KINDS, Options, Rights, TemplateInfo, admApi } from './admCyclesApi'
+import { Cycle, DeliverableFile, DeliverableKind, IMPACT_ACTIONS, Impact, KINDS, Options, RecordedImpact, Rights, TemplateInfo, admApi } from './admCyclesApi'
 import { GoalField, ScopeChoice } from './CreateCycle'
 import { ErrorBox, SectionCard, day, when } from './shared'
 import type { TabProps } from './Workspace'
@@ -52,13 +52,68 @@ export function OverviewTab({ cycle, t, rights, options, onChanged, onDeleted }:
   )
 }
 
-export function ImpactTab({ cycle, t }: TabProps & { options: Options | null }) {
+/** Repository objects a cycle changes, recorded on the cycle (past cycles have no target state). */
+function RecordedImpactCard({ cycle, canEdit, save, t, initial, onSaved }: TabProps & { initial: RecordedImpact[]; onSaved: () => void }) {
+  const [rows, setRows] = useState<RecordedImpact[]>(initial)
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<Array<{ id: string; name: string; assetType: string; domain: string | null }>>([])
+  useEffect(() => { setRows(initial) }, [initial])
+  useEffect(() => {
+    if (q.trim().length < 2) { setFound([]); return }
+    const h = setTimeout(() => { admApi.impactCandidates(cycle.id, q).then(setFound).catch(() => setFound([])) }, 300)
+    return () => clearTimeout(h)
+  }, [q, cycle.id])
+  const set = (i: number, patch: Partial<RecordedImpact>) => setRows(r => r.map((x, k) => (k === i ? { ...x, ...patch } : x)))
+  return (
+    <SectionCard title={t('ac.impact.recorded')} help={t('ac.impact.recorded_help')} canEdit={canEdit} t={t}
+      onSave={async () => { await save('repositoryImpact', rows.map(r => ({ assetId: r.assetId, action: r.action, note: r.note }))); onSaved() }}>
+      {canEdit && (
+        <div className="ac-field ac-field-wide">
+          <label htmlFor="ri-search" className="ac-label">{t('ac.impact.search')}</label>
+          <input id="ri-search" className="ac-input" value={q} onChange={e => setQ(e.target.value)} />
+          {found.length > 0 && (
+            <ul className="ac-files">
+              {found.filter(f => !rows.some(r => r.assetId === f.id)).map(f => (
+                <li key={f.id}>
+                  <button type="button" className="ac-btn ac-btn-link" onClick={() => { setRows(r => [...r, { assetId: f.id, name: f.name, type: f.assetType, domain: f.domain || '', action: 'MODIFY', note: '' }]); setQ('') }}>+ {f.name}</button>
+                  <span className="ac-muted ac-small"> {f.assetType} · {f.domain || ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {!rows.length && <p className="ac-muted">{t('ac.no_rows')}</p>}
+      {rows.map((r, i) => (
+        <div key={r.assetId} className="ac-row">
+          <div className="ac-row-fields">
+            <div className="ac-field"><span className="ac-label">{r.type} · {r.domain}</span><strong>{r.name}</strong></div>
+            <div className="ac-field">
+              <label htmlFor={`ri-${i}-a`} className="ac-label">{t('ac.f.action')}</label>
+              <select id={`ri-${i}-a`} className="ac-input" value={r.action} disabled={!canEdit} onChange={e => set(i, { action: e.target.value })}>
+                {IMPACT_ACTIONS.map(a => <option key={a} value={a}>{t(`ac.action.${a}`)}</option>)}
+              </select>
+            </div>
+            <div className="ac-field ac-field-wide">
+              <label htmlFor={`ri-${i}-n`} className="ac-label">{t('ac.file_note')}</label>
+              <input id={`ri-${i}-n`} className="ac-input" value={r.note} disabled={!canEdit} onChange={e => set(i, { note: e.target.value })} />
+            </div>
+          </div>
+          {canEdit && <button type="button" className="ac-btn ac-btn-link" onClick={() => setRows(x => x.filter((_, k) => k !== i))}>{t('ac.remove')}</button>}
+        </div>
+      ))}
+    </SectionCard>
+  )
+}
+
+export function ImpactTab(props: TabProps & { options: Options | null }) {
+  const { cycle, t } = props
   const [impact, setImpact] = useState<Impact | null>(null)
   const [err, setErr] = useState<unknown>(null)
-  useEffect(() => { admApi.impact(cycle.id).then(setImpact).catch(setErr) }, [cycle.id])
+  const load = useCallback(() => { admApi.impact(cycle.id).then(setImpact).catch(setErr) }, [cycle.id])
+  useEffect(() => { load() }, [load])
   if (err) return <ErrorBox error={err} t={t} />
   if (!impact) return <p>{t('ac.loading')}</p>
-  if (!impact.scenario) return <p className="ac-note">{t('ac.impact.no_scenario')}</p>
   const table = (heads: string[], rows: Array<Array<string | number>>) => (
     <div className="ac-table-wrap"><table className="ac-table">
       <thead><tr>{heads.map(h => <th key={h} scope="col">{t(`ac.f.${h}`)}</th>)}</tr></thead>
@@ -67,16 +122,21 @@ export function ImpactTab({ cycle, t }: TabProps & { options: Options | null }) 
   )
   return (
     <>
-      <p>{t('ac.impact.scenario')}: <strong>{impact.scenario.name}</strong></p>
-      <div className="ac-tiles">
-        <div className="ac-tile"><div className="ac-tile-n">{impact.metaModel.length}</div><div>{t('ac.impact.types')}</div></div>
-        <div className="ac-tile"><div className="ac-tile-n">{impact.content.length}</div><div>{t('ac.impact.objects')}</div></div>
-        <div className="ac-tile"><div className="ac-tile-n">{impact.links.length}</div><div>{t('ac.impact.links')}</div></div>
-      </div>
-      <SectionCard title={t('ac.impact.meta')} canEdit={false} t={t}>{table(['type', 'domain', 'objects', 'actions'], impact.metaModel.map(m => [m.type, m.domain, m.objects, m.actions]))}
-        {table(['relationship', 'links'], impact.relationshipTypes.map(r => [r.type, r.links]))}</SectionCard>
-      <SectionCard title={t('ac.impact.content')} canEdit={false} t={t}>{table(['name', 'type', 'domain', 'action'], impact.content.map(c => [c.name, c.type, c.domain, t(`ac.action.${c.action}`)]))}
-        {table(['source', 'relationship', 'targetObject', 'action'], impact.links.map(l => [l.source, l.type, l.target, t(`ac.action.${l.action}`)]))}</SectionCard>
+      <p>{t('ac.impact.scenario')}: <strong>{impact.scenario?.name || t('ac.no_scenario')}</strong> · {t(`ac.impact.source.${impact.source || 'NONE'}`)}</p>
+      <RecordedImpactCard {...props} initial={impact.recorded || []} onSaved={load} />
+      {impact.source === 'NONE' ? <p className="ac-note">{t('ac.impact.no_scenario')}</p> : (
+        <>
+          <div className="ac-tiles">
+            <div className="ac-tile"><div className="ac-tile-n">{impact.metaModel.length}</div><div>{t('ac.impact.types')}</div></div>
+            <div className="ac-tile"><div className="ac-tile-n">{impact.content.length}</div><div>{t('ac.impact.objects')}</div></div>
+            <div className="ac-tile"><div className="ac-tile-n">{impact.links.length}</div><div>{t('ac.impact.links')}</div></div>
+          </div>
+          <SectionCard title={t('ac.impact.meta')} canEdit={false} t={t}>{table(['type', 'domain', 'objects', 'actions'], impact.metaModel.map(m => [m.type, m.domain, m.objects, m.actions]))}
+            {table(['relationship', 'links'], impact.relationshipTypes.map(r => [r.type, r.links]))}</SectionCard>
+          <SectionCard title={t('ac.impact.content')} canEdit={false} t={t}>{table(['name', 'type', 'domain', 'action', 'impactNote'], impact.content.map(c => [c.name, c.type, c.domain, t(`ac.action.${c.action}`), c.note || '']))}
+            {table(['source', 'relationship', 'targetObject', 'action'], impact.links.map(l => [l.source, l.type, l.target, t(`ac.action.${l.action}`)]))}</SectionCard>
+        </>
+      )}
     </>
   )
 }
