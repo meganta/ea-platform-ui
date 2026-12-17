@@ -143,6 +143,15 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
           )}
           {!canAssign && <p className="es-dim">{t('es.detail.assignee')}: {r.assignee ? personName(r.assignee, isAR) : t('es.detail.unassigned')}</p>}
 
+          {!!r.admCycles?.length && (
+            <div className="es-sync">
+              <h4>{t('es.detail.adm_cycles')}</h4>
+              <ul className="es-list">
+                {r.admCycles.map(c => <li key={c.id}><a href={`/adm-cycles?cycle=${encodeURIComponent(c.id)}`}>{c.code} · {c.name}</a></li>)}
+              </ul>
+            </div>
+          )}
+
           {(r.sync.status !== 'NOT_SYNCED' || r.canSync) && (
             <div className="es-sync">
               <h4>{t('es.detail.sync')}</h4>

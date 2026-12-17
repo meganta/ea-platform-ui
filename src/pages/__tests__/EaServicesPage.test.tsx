@@ -158,6 +158,17 @@ describe('EaServicesPage', () => {
     expect(JSON.parse(call[1].body)).toEqual({ rating: 4 })
   })
 
+  it('shows the ADM cycles that record the request, linking to each', async () => {
+    mockParams = new URLSearchParams({ tab: 'mine', request: 'r1' })
+    api({
+      'GET /ea-services/me': () => ok(RIGHTS_REQUESTER), 'GET /ea-services/catalogue': () => ok([service()]),
+      'GET /ea-services/requests/r1': () => ok(detail({ status: 'DONE', statusCategory: 'DONE', actions: [], canSync: false, canAssign: false, admCycles: [{ id: 'c1', code: '2025-02', name: 'Business maturity cycle', status: 'COMPLETED' }] })),
+    })
+    render(<EaServicesPage />)
+    expect(await screen.findByText('es.detail.adm_cycles')).toBeInTheDocument()
+    expect(screen.getByText('2025-02 · Business maturity cycle')).toHaveAttribute('href', '/adm-cycles?cycle=c1')
+  })
+
   it('shows service level figures', async () => {
     mockParams = new URLSearchParams({ tab: 'dashboard' })
     const fig = { total: 3, open: 1, overdue: 1, completed: 2, closed: 0, onTime: { met: 1, of: 2 }, avgDaysToComplete: 6, satisfaction: { average: 4, responses: 2 } }

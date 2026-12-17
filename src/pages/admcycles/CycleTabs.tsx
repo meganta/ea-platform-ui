@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
-import { Cycle, DeliverableFile, DeliverableKind, IMPACT_ACTIONS, Impact, KINDS, Options, RecordedImpact, Rights, TemplateInfo, admApi } from './admCyclesApi'
+import { Cycle, DeliverableFile, DeliverableKind, IMPACT_ACTIONS, Impact, KINDS, LinkedRequest, Options, RecordedImpact, Rights, TemplateInfo, admApi } from './admCyclesApi'
 import { GoalField, ScopeChoice } from './CreateCycle'
 import { ErrorBox, SectionCard, day, when } from './shared'
 import type { TabProps } from './Workspace'
@@ -46,9 +46,65 @@ export function OverviewTab({ cycle, t, rights, options, onChanged, onDeleted }:
           </select>
         </div>
       </SectionCard>
+      <ServiceRequestsCard cycle={cycle} t={t} />
       <ErrorBox error={err} t={t} />
       {rights?.canDelete && <div className="ac-actions"><button type="button" className="ac-btn ac-btn-danger" onClick={del}>{t('ac.delete')}</button></div>}
     </>
+  )
+}
+
+/** EA Services requests that ran or tracked the cycle; linking is allowed on a completed cycle (it changes no content). */
+export function ServiceRequestsCard({ cycle, t }: { cycle: Cycle; t: (k: string) => string }) {
+  const { isAR } = useLang()
+  const [rows, setRows] = useState<LinkedRequest[]>([])
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<LinkedRequest[]>([])
+  const [err, setErr] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { admApi.serviceRequests(cycle.id).then(r => setRows(Array.isArray(r) ? r : [])).catch(setErr) }, [cycle.id])
+  useEffect(() => {
+    if (q.trim().length < 2) { setFound([]); return }
+    const h = setTimeout(() => { admApi.serviceRequestCandidates(cycle.id, q).then(setFound).catch(() => setFound([])) }, 300)
+    return () => clearTimeout(h)
+  }, [q, cycle.id])
+  const link = async (ids: string[]) => {
+    setBusy(true); setErr(null)
+    try { setRows(await admApi.linkServiceRequests(cycle.id, ids)); setQ('') } catch (e) { setErr(e) } finally { setBusy(false) }
+  }
+  const nameOf = (r: LinkedRequest) => (isAR ? r.serviceNameAr : r.serviceNameEn) || r.serviceCode
+  return (
+    <section className="ac-card" aria-labelledby="ac-req-title">
+      <h3 id="ac-req-title" className="ac-card-title">{t('ac.req.title')}</h3>
+      <p className="ac-muted">{t('ac.req.help')}</p>
+      {cycle.canEdit && (
+        <div className="ac-field ac-field-wide">
+          <label htmlFor="ac-req-search" className="ac-label">{t('ac.req.search')}</label>
+          <input id="ac-req-search" className="ac-input" value={q} disabled={busy} onChange={e => setQ(e.target.value)} />
+          {found.length > 0 && (
+            <ul className="ac-files">
+              {found.filter(f => !rows.some(r => r.id === f.id)).map(f => (
+                <li key={f.id}>
+                  <button type="button" className="ac-btn ac-btn-link" disabled={busy} onClick={() => link([...rows.map(r => r.id), f.id])}>+ {f.number} · {f.title}</button>
+                  <span className="ac-muted ac-small"> {f.serviceCode} · {isAR ? f.statusNameAr : f.statusNameEn}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {!rows.length ? <p className="ac-muted">{t('ac.req.none')}</p> : (
+        <ul className="ac-files">
+          {rows.map(r => (
+            <li key={r.id}>
+              <a href={`/ea-services?request=${encodeURIComponent(r.id)}`} title={t('ac.req.open')}>{r.number}</a> · {r.title}
+              <span className="ac-muted ac-small"> · {r.serviceCode} {nameOf(r)} · {isAR ? r.statusNameAr : r.statusNameEn} · {t('ac.req.opened')} {day(r.createdAt)}{r.completedAt ? ` · ${t('ac.req.completed')} ${day(r.completedAt)}` : ''}</span>
+              {cycle.canEdit && <button type="button" className="ac-btn ac-btn-link" disabled={busy} onClick={() => link(rows.filter(x => x.id !== r.id).map(x => x.id))}>{t('ac.req.unlink')}</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorBox error={err} t={t} />
+    </section>
   )
 }
 
