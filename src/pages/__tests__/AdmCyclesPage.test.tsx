@@ -145,6 +145,24 @@ describe('AdmCyclesPage', () => {
     expect(body.get('note')).toBe('automation study')
   })
 
+  it('records the Repository objects a past cycle changes', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    let impact: any = { scenario: null, source: 'NONE', recorded: [], content: [], links: [], metaModel: [], relationshipTypes: [] }
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle()), 'GET /adm-cycles/c1/impact': () => ok(impact),
+      'GET /adm-cycles/c1/impact-candidates': () => ok([{ id: 'a1', name: 'Subol', assetType: 'Application', domain: 'APPLICATION' }]),
+      'PUT /adm-cycles/c1/sections/repositoryImpact': () => { impact = { ...impact, source: 'RECORDED', recorded: [{ assetId: 'a1', name: 'Subol', type: 'Application', domain: 'APPLICATION', action: 'REMOVE', note: '' }], content: [{ name: 'Subol', type: 'Application', domain: 'APPLICATION', action: 'REMOVE', note: '' }], metaModel: [{ type: 'Application', domain: 'APPLICATION', objects: 1, actions: 'REMOVE' }] }; return ok({ saved: true }) } })
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.impact'))
+    expect(await screen.findByText('ac.impact.no_scenario')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('ac.impact.search'), { target: { value: 'Sub' } })
+    fireEvent.click(await screen.findByText('+ Subol', {}, { timeout: 2000 }))
+    fireEvent.change(screen.getByLabelText('ac.f.action'), { target: { value: 'REMOVE' } })
+    fireEvent.click(screen.getByText('ac.save'))
+    await waitFor(() => expect(fetch.mock.calls.some(c => c[0].endsWith('/sections/repositoryImpact'))).toBe(true))
+    expect(JSON.parse(fetch.mock.calls.find(c => c[0].endsWith('/sections/repositoryImpact'))![1].body).value).toEqual([{ assetId: 'a1', action: 'REMOVE', note: '' }])
+    expect(await screen.findByText('ac.impact.meta')).toBeInTheDocument()
+  })
+
   it('shows the templates and uploads one', async () => {
     mockParams = new URLSearchParams({ tab: 'templates' })
     const fetch = api({ ...base, 'GET /adm-cycles': () => ok([]), 'POST /adm-cycles/templates/ROADMAP': () => ok(templates.map(x => x.kind === 'ROADMAP' ? { ...x, template: { fileName: 'r.pptx', size: 1024, uploadedAt: '2026-12-16T00:00:00Z', placeholders: 12 } } : x)) })
