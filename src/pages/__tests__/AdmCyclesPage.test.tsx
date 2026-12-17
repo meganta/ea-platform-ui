@@ -177,6 +177,27 @@ describe('AdmCyclesPage', () => {
     expect(await screen.findByText('ac.impact.meta')).toBeInTheDocument()
   })
 
+  it('links the EA Services requests that ran the cycle, also when it is completed, and unlinks one', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const req = (id: string, number: string) => ({ id, number, title: 'ADM Cycle 2025 First Half', status: 'CYCLE_CLOSED', statusCategory: 'DONE', statusNameAr: 'إغلاق الدورة', statusNameEn: 'Cycle closed', serviceCode: 'S06', serviceNameAr: 'دورة', serviceNameEn: 'EA development cycle', createdAt: '2025-01-01T00:00:00Z', completedAt: '2025-06-30T00:00:00Z' })
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle({ status: 'COMPLETED' })),
+      'GET /adm-cycles/c1/service-requests': () => ok([req('r1', 'EAS-2025-0001')]),
+      'GET /adm-cycles/c1/service-request-candidates': () => ok([req('r1', 'EAS-2025-0001'), req('r2', 'EAS-2025-0069')]),
+      'PUT /adm-cycles/c1/service-requests': (init: any) => ok(JSON.parse(init.body).requestIds.map((id: string) => req(id, id === 'r1' ? 'EAS-2025-0001' : 'EAS-2025-0069'))) })
+    render(<AdmCyclesPage />)
+    expect(await screen.findByText('EAS-2025-0001')).toHaveAttribute('href', '/ea-services?request=r1')
+    expect(screen.getByText(/ac.req.completed 2025-06-30/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('ac.req.search'), { target: { value: 'cycle' } })
+    const add = await screen.findByText('+ EAS-2025-0069 · ADM Cycle 2025 First Half')
+    expect(screen.queryByText('+ EAS-2025-0001 · ADM Cycle 2025 First Half')).not.toBeInTheDocument()
+    fireEvent.click(add)
+    expect(await screen.findByText('EAS-2025-0069')).toBeInTheDocument()
+    const puts = () => fetch.mock.calls.filter(c => c[1]?.method === 'PUT').map(c => JSON.parse(c[1].body).requestIds)
+    expect(puts()).toEqual([['r1', 'r2']])
+    fireEvent.click(screen.getAllByText('ac.req.unlink')[0])
+    await waitFor(() => expect(puts()[1]).toEqual(['r2']))
+  })
+
   it('shows the templates and uploads one', async () => {
     mockParams = new URLSearchParams({ tab: 'templates' })
     const fetch = api({ ...base, 'GET /adm-cycles': () => ok([]), 'POST /adm-cycles/templates/ROADMAP': () => ok(templates.map(x => x.kind === 'ROADMAP' ? { ...x, template: { fileName: 'r.pptx', size: 1024, uploadedAt: '2026-12-16T00:00:00Z', placeholders: 12 } } : x)) })

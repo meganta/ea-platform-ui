@@ -75,6 +75,10 @@ export interface Impact {
   metaModel: Array<{ type: string; domain: string; objects: number; actions: string }>
   relationshipTypes: Array<{ type: string; links: number }>
 }
+export interface LinkedRequest {
+  id: string; number: string; title: string; status: string; statusCategory: string; statusNameAr: string; statusNameEn: string
+  serviceCode: string; serviceNameAr: string; serviceNameEn: string; createdAt: string; completedAt: string | null
+}
 export interface TemplateInfo {
   kind: DeliverableKind; format: 'DOCX' | 'PPTX'; nameAr: string; nameEn: string; stage: string; perDomain: boolean
   template: { fileName: string; size: number; uploadedAt: string; placeholders: number } | null
@@ -137,6 +141,9 @@ export const admApi = {
     call<{ components?: DomainContent['components']; initiatives?: Initiative[]; note?: string }>(`${B}/${id(cycleId)}/prefill?what=${what}${domain ? `&domain=${domain}` : ''}`),
   impact: (cycleId: string) => call<Impact>(`${B}/${id(cycleId)}/impact`),
   impactCandidates: (cycleId: string, search: string) => call<Array<{ id: string; name: string; assetType: string; domain: string | null }>>(`${B}/${id(cycleId)}/impact-candidates?search=${encodeURIComponent(search)}`),
+  serviceRequests: (cycleId: string) => call<LinkedRequest[]>(`${B}/${id(cycleId)}/service-requests`),
+  serviceRequestCandidates: (cycleId: string, search: string) => call<LinkedRequest[]>(`${B}/${id(cycleId)}/service-request-candidates?search=${encodeURIComponent(search)}`),
+  linkServiceRequests: (cycleId: string, requestIds: string[]) => call<LinkedRequest[]>(`${B}/${id(cycleId)}/service-requests`, { method: 'PUT', body: JSON.stringify({ requestIds }) }),
   templates: () => call<TemplateInfo[]>(`${B}/templates`),
   uploadTemplate: (kind: DeliverableKind, file: File) => { const fd = new FormData(); fd.append('file', file); return call<TemplateInfo[]>(`${B}/templates/${kind}`, { method: 'POST', body: fd }) },
   removeTemplate: (kind: DeliverableKind) => call<TemplateInfo[]>(`${B}/templates/${kind}`, { method: 'DELETE' }),
