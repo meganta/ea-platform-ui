@@ -2,13 +2,37 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLang } from '../contexts/LangContext'
 import HelpTip from '../components/HelpTip'
 import { Choices, Deliverable, DeliverablesCatalogue, deliverablesApi } from './deliverables/deliverablesApi'
+import OutputsPortfolio from './deliverables/OutputsPortfolio'
 import './deliverables/Deliverables.css'
 
 type Lang = 'EN' | 'AR'
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k) => String(vars[k] ?? ''))
 
+type Tab = 'outputs' | 'prepare'
+
+/** EA deliverables: the outputs the DGA requires (versions, approval, completeness, gaps) and files prepared from ArchMind's records. */
+export default function EaDeliverablesPage({ initialTab }: { initialTab?: Tab }) {
+  const { t, isAR } = useLang()
+  const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
+  const [tab, setTab] = useState<Tab>(initialTab || (params.get('tab') === 'prepare' ? 'prepare' : 'outputs'))
+  const pick = (next: Tab) => {
+    setTab(next)
+    try { const u = new URL(window.location.href); u.searchParams.set('tab', next); u.searchParams.delete('output'); window.history.replaceState(null, '', u.toString()) } catch { /* ignore */ }
+  }
+  return (
+    <div className="dl-page" dir={isAR ? 'rtl' : 'ltr'}>
+      <div className="dl-tabs" role="tablist" aria-label={t('deliv.title')}>
+        {(['outputs', 'prepare'] as Tab[]).map(k => (
+          <button key={k} role="tab" aria-selected={tab === k} className={`dl-tab${tab === k ? ' dl-tab-active' : ''}`} onClick={() => pick(k)}>{t(`dout.tab.${k}`)}</button>
+        ))}
+      </div>
+      {tab === 'outputs' ? <OutputsPortfolio initialCode={params.get('output')} /> : <PrepareFromRecords />}
+    </div>
+  )
+}
+
 /** EA deliverables prepared on request from the modules' records (EN/AR). */
-export default function EaDeliverablesPage() {
+function PrepareFromRecords() {
   const { t, isAR } = useLang()
   const [catalogue, setCatalogue] = useState<DeliverablesCatalogue | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -31,11 +55,11 @@ export default function EaDeliverablesPage() {
     } finally { setBusy(null) }
   }
 
-  if (error) return <div className="dl-page" dir={isAR ? 'rtl' : 'ltr'}><div role="alert" className="dl-error">{t('deliv.load_failed')}: {error}</div></div>
-  if (!catalogue) return <div className="dl-page" dir={isAR ? 'rtl' : 'ltr'}>{t('deliv.loading')}</div>
+  if (error) return <div role="alert" className="dl-error">{t('deliv.load_failed')}: {error}</div>
+  if (!catalogue) return <div>{t('deliv.loading')}</div>
 
   return (
-    <div className="dl-page" dir={isAR ? 'rtl' : 'ltr'}>
+    <div>
       <header className="dl-header">
         <div>
           <h1 className="dl-title">{t('deliv.title')} <HelpTip text={t('deliv.help')} /></h1>

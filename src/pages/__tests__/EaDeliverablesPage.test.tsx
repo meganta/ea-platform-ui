@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('EaDeliverablesPage', () => {
   it('lists the deliverables with format, sources and record counts', async () => {
     global.fetch = jest.fn(() => ok(catalogue)) as any
-    render(<EaDeliverablesPage />)
+    render(<EaDeliverablesPage initialTab="prepare" />)
     await waitFor(() => expect(screen.getByText('Business Capability Catalog')).toBeInTheDocument())
     expect(screen.getByTestId('deliverable-VIEWS_DECK')).toHaveTextContent('deliv.format.PPTX')
     expect(screen.getAllByText('deliv.records').length).toBe(3)
@@ -42,7 +42,7 @@ describe('EaDeliverablesPage', () => {
   it('a deliverable that needs a choice cannot be downloaded until it is made, then sends the choice and the chosen language', async () => {
     const fetchMock = jest.fn((url: string) => (url.endsWith('/ea-deliverables') ? ok(catalogue) : file('12 Data Policies and Processing Agreement.docx')))
     global.fetch = fetchMock as any
-    render(<EaDeliverablesPage />)
+    render(<EaDeliverablesPage initialTab="prepare" />)
     await waitFor(() => expect(screen.getByTestId('deliverable-DATA_POLICIES')).toBeInTheDocument())
     const card = screen.getByTestId('deliverable-DATA_POLICIES')
     const button = card.querySelector('button.btn') as HTMLButtonElement
@@ -61,7 +61,7 @@ describe('EaDeliverablesPage', () => {
   it('views show their architecture state; Download all sends every card\'s own choices', async () => {
     const fetchMock = jest.fn((url: string) => (url.endsWith('/ea-deliverables') ? ok(catalogue) : file('EA Deliverables.zip')))
     global.fetch = fetchMock as any
-    render(<EaDeliverablesPage />)
+    render(<EaDeliverablesPage initialTab="prepare" />)
     await waitFor(() => expect(screen.getByLabelText('Jadarat Portfolio - Target')).toBeInTheDocument())
     expect(screen.getByText('deliv.state.TARGET · Jadarat Target')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('Jadarat Portfolio - Current'))
@@ -74,7 +74,7 @@ describe('EaDeliverablesPage', () => {
 
   it('a refusal from the server is shown on the card', async () => {
     global.fetch = jest.fn((url: string) => (url.endsWith('/ea-deliverables') ? ok(catalogue) : Promise.resolve({ ok: false, status: 400, json: () => Promise.resolve({ message: 'Choose the views the deck should contain.' }) }))) as any
-    render(<EaDeliverablesPage />)
+    render(<EaDeliverablesPage initialTab="prepare" />)
     await waitFor(() => expect(screen.getByText('Business Capability Catalog')).toBeInTheDocument())
     fireEvent.click(screen.getByTestId('deliverable-CAPABILITY_CATALOG').querySelector('button.btn') as HTMLButtonElement)
     await waitFor(() => expect(screen.getByText(/Choose the views the deck should contain/)).toBeInTheDocument())
