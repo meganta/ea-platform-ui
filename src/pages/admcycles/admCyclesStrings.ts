@@ -1,6 +1,6 @@
 // Tailored ADM cycles strings (EN/AR), merged into LangContext's TRANSLATIONS.
 // Arabic follows the organization's own deliverables and the National EA Methodology wording.
-import { COMPLEXITY, CRITERIA, DECISIONS, DOMAINS, GAP_CATEGORIES, KINDS, MANDATORY, PRIORITIES, STAGES, STATUSES } from './admCyclesApi'
+import { COMPLEXITY, CRITERIA, DECISIONS, DOMAINS, GAP_CATEGORIES, INIT_DECISIONS, KINDS, MANDATORY, PRIORITIES, STAGES, STATUSES } from './admCyclesApi'
 
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
@@ -14,7 +14,7 @@ export const AC_DYNAMIC_KEYS: string[] = [
   ...STATUSES.map(x => `ac.status.${x}`), ...STATUSES.map(x => `ac.move.${x}`), ...DOMAINS.map(x => `ac.domain.${x}`), ...STAGES.map(x => `ac.stage.${x}`),
   ...AC_WS_TABS.map(x => `ac.ws.${x}`), ...AC_WS_TABS.map(x => `ac.ws_help.${x}`), ...['cycles', 'templates'].map(x => `ac.tab.${x}`),
   ...AC_PROBLEMS.map(x => `ac.problem.${x}`), ...GAP_CATEGORIES.map(x => `ac.gapcat.${x}`), ...DECISIONS.map(x => `ac.decision.${x}`),
-  ...COMPLEXITY.map(x => `ac.complexity.${x || 'none'}`), ...PRIORITIES.map(x => `ac.priority.${x}`), ...KINDS.map(x => `ac.kind.${x}`),
+  ...COMPLEXITY.map(x => `ac.complexity.${x || 'none'}`), ...PRIORITIES.map(x => `ac.priority.${x}`), ...INIT_DECISIONS.map(x => `ac.decision.${x || 'none'}`), ...KINDS.map(x => `ac.kind.${x}`),
   ...MANDATORY.map(x => `ac.mand.${x}`), ...CRITERIA.map(x => `ac.crit.${x.key}`), ...['none', '0', '1', '2', '3', '4', '5'].map(x => `ac.maturity.${x}`),
   ...[1, 2, 3, 4, 5].map(x => `ac.scale.${x}`), ...['buildingBlocks', 'attributes', 'viewpoints'].map(x => `ac.fb.${x}`), ...AC_ACTIONS.map(x => `ac.action.${x}`), ...AC_IMPACT_SOURCES.map(x => `ac.impact.source.${x}`),
 ]
@@ -99,6 +99,10 @@ export const AC_TRANSLATIONS: Record<string, Entry> = {
   'ac.hint.horizontal': e('Layers and components across the domains, one per line', 'الطبقات والمكونات عبر المجالات، واحد في كل سطر'),
   'ac.hint.dates': e('Dates as YYYY-MM-DD', 'التواريخ بالشكل YYYY-MM-DD'), 'ac.hint.lines': e('One point per line', 'نقطة في كل سطر'),
   'ac.hint.crossDomain': e('DGA: the current state analysis and target design must show integration across the domains.', 'هيئة الحكومة الرقمية: يجب أن يبين تحليل الوضع الراهن وتصميم الوضع المستقبلي التكامل بين المجالات.'),
+  'ac.f.decision': e('Committee decision', 'قرار اللجنة'), 'ac.f.decisionNote': e('Reason for rejection', 'سبب الرفض'),
+  'ac.decision.none': e('Not recorded', 'غير مسجل'), 'ac.decision.APPROVED': e('Approved', 'معتمدة'), 'ac.decision.REJECTED': e('Rejected', 'مرفوضة'),
+  'ac.rejected_not_ranked': e('Rejected · not ranked', 'مرفوضة · بدون ترتيب'),
+  'ac.hint.decision': e('A rejected initiative stays on record with its reason but is never ranked or put on the roadmap.', 'المبادرة المرفوضة تبقى مسجلة مع سبب الرفض ولا تدخل في الترتيب ولا في خارطة الطريق.'),
   'ac.hint.priority': e('Used only until the initiative is assessed; then the method decides.', 'تُستخدم إلى أن يكتمل تقييم المبادرة، ثم تحددها المنهجية.'),
   'ac.tpl.intro': e('Each deliverable is produced in the organization\'s own template.', 'يُصدر كل مخرج بقالب الجهة.'),
   'ac.tpl.help': e('A template is the usual document or deck with placeholders: {{cycle.name}} for a value, a slide starting {{#each initiatives}} repeated per initiative, {{#page gaps 5}} paging a table, {{@rows path}} in a table row repeated per row, {{@each path}} repeating a paragraph, {{#if path}} keeping a slide only when there is content, a picture whose alt text is {{img:domain.currentImage}} replaced by the EA View, and {{fill:row.maturityColour}} colouring a heat map cell. The server checks every upload.',

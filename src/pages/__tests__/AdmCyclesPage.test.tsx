@@ -108,6 +108,20 @@ describe('AdmCyclesPage', () => {
     expect(sent.mandatory.regulatory).toBe(true)
   })
 
+  it('records a rejected initiative with its reason and shows it is not ranked', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle()), 'PUT /adm-cycles/c1/sections/': () => ok({ saved: true }) })
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.initiatives'))
+    fireEvent.change(await screen.findByLabelText('ac.f.decision'), { target: { value: 'REJECTED' } })
+    expect(screen.getByText('ac.rejected_not_ranked')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('ac.f.decisionNote'), { target: { value: 'Not approved by the committee' } })
+    fireEvent.click(screen.getAllByText('ac.save')[0])
+    await waitFor(() => expect(fetch.mock.calls.some(c => c[0].endsWith('/sections/initiatives'))).toBe(true))
+    const sent = JSON.parse(fetch.mock.calls.find(c => c[0].endsWith('/sections/initiatives'))![1].body).value[0]
+    expect(sent).toMatchObject({ decision: 'REJECTED', decisionNote: 'Not approved by the committee' })
+  })
+
   it('generates a deliverable, keeps its versions and downloads them', async () => {
     mockParams = new URLSearchParams({ cycle: 'c1' })
     const file = { id: 'f2', kind: 'CHARTER', domain: null, version: 2, fileName: '2026-H1_Charter_v2.0.docx', size: 10, format: 'DOCX', generatedAt: '2026-12-16T09:30:00Z', generatedBy: 'Mohamed' }
