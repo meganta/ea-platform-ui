@@ -74,13 +74,14 @@ export interface OutputSource extends Bilingual { route: string }
 export interface Completeness { overall: number | null; content: number | null; structure: number | null; covered: number; total: number }
 export interface OutputGap { key: string; kind: 'DOCUMENT' | 'SECTION' | 'STRUCTURE' | 'APPROVAL'; status?: SectionStatus; ar: string; en: string; closeAr: string; closeEn: string; route?: string }
 export interface PortfolioOutput {
-  code: string; no: number; ar: string; en: string; approval: string; approvalLabel: Bilingual; partialSource: boolean; sectionCount: number
+  code: string; no: number; kind?: OutputKind; annual?: boolean; ar: string; en: string; approval: string; approvalLabel: Bilingual; partialSource: boolean; sectionCount: number
   sources: OutputSource[]; versionCount: number; state: OutputState
   latest: { id: string; version: string; status: string; issuedAt: string | null; createdAt: string; fileName: string; assessmentStatus: string; completeness: Completeness | null } | null
   approvedVersion: { id: string; version: string; approvedAt: string | null; approvedBy: string | null } | null
   gaps: OutputGap[]
 }
-export interface Portfolio { outputs: PortfolioOutput[]; summary: { total: number; approved: number; notStarted: number; inProgress: number; averageCompleteness: number | null } }
+export type OutputKind = 'DOCUMENT' | 'PLAN' | 'REPORT'
+export interface Portfolio { outputs: PortfolioOutput[]; summary: { byKind?: Record<OutputKind, { total: number; approved: number; notStarted: number }>; total: number; approved: number; notStarted: number; inProgress: number; averageCompleteness: number | null } }
 export interface OutputSection extends Bilingual { key: string; source?: OutputSource }
 export interface DecidedSection { key: string; status: SectionStatus; pages: number[]; quote: string | null; note: string | null; basis: 'TEXT_CHECK' | 'AI' | 'PERSON' }
 export interface OutputVersion {

@@ -3,7 +3,7 @@ import { useLang } from '../../contexts/LangContext'
 import { useAuth } from '../../contexts/AuthContext'
 import HelpTip from '../../components/HelpTip'
 import { ApiError, Completeness, DecidedSection, OutputDetail, OutputGap, OutputVersion, Portfolio, outputsApi } from './deliverablesApi'
-import { SECTION_STATUSES } from './outputsStrings'
+import { OUTPUT_KINDS, SECTION_STATUSES } from './outputsStrings'
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k) => String(vars[k] ?? ''))
 const day = (d?: string | null) => (d ? d.slice(0, 10) : '')
@@ -48,6 +48,12 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
         <Tile label={t('dout.tile.not_started')} value={s.notStarted} tone="bad" />
         <Tile label={t('dout.tile.avg')} value={s.averageCompleteness === null ? '—' : `${s.averageCompleteness}%`} />
       </div>
+      {OUTPUT_KINDS.filter(k => data.outputs.some(o => (o.kind || 'DOCUMENT') === k)).map(kind => {
+        const list = data.outputs.filter(o => (o.kind || 'DOCUMENT') === kind)
+        const k = s.byKind?.[kind]
+        return (
+      <section key={kind} className="do-group" aria-labelledby={`do-kind-${kind}`} data-testid={`group-${kind}`}>
+      <h3 id={`do-kind-${kind}`} className="do-h3">{t(`dout.kind.${kind}`)} <span className="do-dim">{k ? fill(t('dout.kind_count'), { approved: k.approved, total: k.total }) : list.length}</span> <HelpTip text={t(`dout.kind_help.${kind}`)} /></h3>
       <div className="do-table-wrap">
         <table className="do-table">
           <thead>
@@ -57,10 +63,10 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
             </tr>
           </thead>
           <tbody>
-            {data.outputs.map(o => (
+            {list.map(o => (
               <tr key={o.code} data-testid={`output-${o.code}`}>
                 <td>{o.no}</td>
-                <td><button type="button" className="dl-link do-doc" onClick={() => setCode(o.code)}>{isAR ? o.ar : o.en}</button></td>
+                <td><button type="button" className="dl-link do-doc" onClick={() => setCode(o.code)}>{isAR ? o.ar : o.en}</button>{o.annual && <span className="do-badge do-annual">{t('dout.annual')}</span>}</td>
                 <td className="do-dim">{isAR ? o.approvalLabel.ar : o.approvalLabel.en}</td>
                 <td><span className={`do-badge do-state-${o.state.toLowerCase()}`}>{t(`dout.state.${o.state}`)}</span></td>
                 <td dir="ltr">{o.latest ? o.latest.version : '—'}{o.approvedVersion && o.approvedVersion.id !== o.latest?.id ? ` (✓ ${o.approvedVersion.version})` : ''}</td>
@@ -72,6 +78,9 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
           </tbody>
         </table>
       </div>
+      </section>
+        )
+      })}
     </div>
   )
 }

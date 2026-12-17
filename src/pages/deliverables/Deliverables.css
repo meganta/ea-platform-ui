@@ -110,3 +110,5 @@
   .do-head { flex-direction: column; }
 }
 .do-danger { color: var(--danger); }
+.do-group { display: flex; flex-direction: column; gap: 6px; }
+.do-annual { margin-inline-start: 6px; background: rgba(3, 105, 161, 0.12); color: var(--accent); }
