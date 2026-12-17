@@ -65,7 +65,7 @@ export default function Layout() {
   // landing directly on e.g. /settings/governance (a bookmark, a link
   // from elsewhere) shows the submenu open rather than collapsed with
   // no visible indication of where you are.
-  const [settingsExpanded, setSettingsExpanded] = useState(false)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const nav = useNavigate()
   const location = useLocation()
   const orgName = locale === 'AR' ? (branding?.organizationNameAr || branding?.organizationNameEn) : (branding?.organizationNameEn || branding?.organizationNameAr)
@@ -97,7 +97,10 @@ export default function Layout() {
     document.addEventListener('keydown', onKey)
     return () => { main?.removeAttribute('inert'); document.removeEventListener('keydown', onKey); trigger?.focus() }
   }, [overlay])
-  useEffect(() => { if (location.pathname.startsWith('/settings')) setSettingsExpanded(true) }, [location.pathname])
+  useEffect(() => {
+    const group = ['/settings', '/reports'].find(g => location.pathname.startsWith(g))
+    if (group) setExpanded(e => (e[group] ? e : { ...e, [group]: true }))
+  }, [location.pathname])
 
   useEffect(() => {
     if (setupChecked || location.pathname === '/getting-started') return
@@ -131,7 +134,11 @@ export default function Layout() {
     { to: '/meta-model', label: '🧩 Meta-Model', icon: '', permission: 'MetaModel.View' },
     { to: '/ea-views', label: '🗺 EA Views', icon: '', permission: 'Views.View' },
     { to: '/connector-hub', label: '🔌 Connectors', icon: '', permission: 'Connector.View' },
-    { to: '/reports', label: '📊 ' + (locale === 'AR' ? 'التقارير' : 'Reports'), icon: '', permission: 'Repository.View' },
+    { to: '/reports', label: '📊 ' + t('rep.nav.group'), icon: '', permission: null, children: [
+      { to: '/reports/savings', label: t('rep.tab.savings'), icon: '💰', permission: 'FinancialValue.View' },
+      { to: '/reports/compliance', label: t('rep.tab.compliance'), icon: '✅', permission: 'DesignReview.View' },
+      { to: '/reports/requests', label: t('rep.tab.requests'), icon: '📋', permission: 'EaServices.View' },
+    ] },
     { to: '/deliverables', label: '📦 ' + t('nav.deliverables'), icon: '', permission: 'Repository.Export' },
     { to: '/repository', label: '🗄 ' + t('nav.repository'), icon: '', permission: 'Repository.View' },
     { to: '/reference-architectures', label: '🧭 ' + t('nav.refarch'), icon: '', permission: 'ReferenceArchitecture.View' },
@@ -150,11 +157,43 @@ export default function Layout() {
     { to: '/getting-started', label: '🏛 Getting Started', icon: '', permission: 'Settings.Manage' },
   ]
 
-  const visibleNav = navItems.filter(item => {
+  const canSee = (item: NavItem) => {
     if (item.superadminOnly && user?.role !== 'SUPERADMIN') return false
-    if (item.permission === null) return true
-    return hasPermission(item.permission)
-  })
+    return item.permission === null || hasPermission(item.permission)
+  }
+  // A group is shown with the children the person may open; a group whose
+  // children are all hidden is hidden too.
+  const visibleNav = navItems
+    .map(item => (item.children ? { ...item, children: item.children.filter(canSee) } : item))
+    .filter(item => canSee(item) && (!item.children || item.children.length > 0))
+
+  const renderItem = (item: NavItem) => item.children ? (
+    <div key={item.to}>
+      <button
+        type="button"
+        className={`nav-item${location.pathname.startsWith(item.to) ? ' active' : ''}`}
+        onClick={() => setExpanded(e => ({ ...e, [item.to]: !e[item.to] }))}
+        style={{ justifyContent: 'space-between' }}
+        aria-expanded={!!expanded[item.to]}
+      >
+        <span>{item.icon ? item.icon + ' ' : ''}{item.label}</span>
+        <span aria-hidden="true" style={{ fontSize: 10, transition: 'transform 0.15s', transform: expanded[item.to] ? (locale === 'AR' ? 'rotate(-90deg)' : 'rotate(90deg)') : (locale === 'AR' ? 'scaleX(-1)' : 'none') }}>▸</span>
+      </button>
+      {expanded[item.to] && (
+        <div style={{ paddingInlineStart: 14, borderInlineStart: '1px solid var(--border)', marginInlineStart: 14 }}>
+          {item.children.map(child => (
+            <NavLink key={child.to} to={child.to} className={({isActive})=>`nav-item${isActive?' active':''}`} style={{ fontSize: 12.5 }}>
+              {child.icon ? child.icon + ' ' : ''}{child.label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </div>
+  ) : (
+    <NavLink key={item.to} to={item.to} end={item.to === '/app'} className={({isActive})=>`nav-item${isActive?' active':''}`}>
+      {item.icon ? item.icon + ' ' : ''}{item.label}
+    </NavLink>
+  )
 
   const mainNav = visibleNav.filter(n => !['/repository', '/reference-architectures', '/architecture-health', '/knowledge', '/glossary', '/access-governance', '/settings', '/getting-started'].includes(n.to))
   const repoNav = visibleNav.filter(n => ['/repository', '/reference-architectures', '/architecture-health', '/knowledge', '/glossary'].includes(n.to))
@@ -179,11 +218,7 @@ export default function Layout() {
             </NavLink>
           )}
           <div className="nav-label">{t('nav.main')}</div>
-          {mainNav.map(item => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/app'} className={({isActive})=>`nav-item${isActive?' active':''}`}>
-              {item.icon ? item.icon + ' ' : ''}{item.label}
-            </NavLink>
-          ))}
+          {mainNav.map(renderItem)}
           {repoNav.length > 0 && (
             <>
               <div className="nav-label" style={{marginTop:8}}>{t('nav.repo_section')}</div>
@@ -197,33 +232,7 @@ export default function Layout() {
           {adminNav.length > 0 && (
             <>
               <div className="nav-label" style={{marginTop:8}}>Admin</div>
-              {adminNav.map(item => item.children ? (
-                <div key={item.to}>
-                  <button
-                    type="button"
-                    className={`nav-item${location.pathname.startsWith(item.to) ? ' active' : ''}`}
-                    onClick={() => setSettingsExpanded(e => !e)}
-                    style={{ justifyContent: 'space-between' }}
-                    aria-expanded={settingsExpanded}
-                  >
-                    <span>{item.icon ? item.icon + ' ' : ''}{item.label}</span>
-                    <span style={{ fontSize: 10, transition: 'transform 0.15s', transform: settingsExpanded ? 'rotate(90deg)' : 'none' }}>▸</span>
-                  </button>
-                  {settingsExpanded && (
-                    <div style={{ paddingInlineStart: 14, borderInlineStart: '1px solid var(--border)', marginInlineStart: 14 }}>
-                      {item.children.map(child => (
-                        <NavLink key={child.to} to={child.to} className={({isActive})=>`nav-item${isActive?' active':''}`} style={{ fontSize: 12.5 }}>
-                          {child.icon ? child.icon + ' ' : ''}{child.label}
-                        </NavLink>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <NavLink key={item.to} to={item.to} className={({isActive})=>`nav-item${isActive?' active':''}`}>
-                  {item.icon ? item.icon + ' ' : ''}{item.label}
-                </NavLink>
-              ))}
+              {adminNav.map(renderItem)}
             </>
           )}
         </nav>

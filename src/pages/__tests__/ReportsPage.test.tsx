@@ -16,15 +16,15 @@ const SUMMARY = {
   costAvoidance: { POTENTIAL: bucket(0, 0), VALIDATED: bucket(0, 0), APPROVED: bucket(0, 0), IMPLEMENTED: bucket(30148000, 22) },
 }
 const OPPS = [
-  { id: 'o1', title: 'Reuse budgeting platform', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'IMPLEMENTED', costAvoidance: 2500000, netAnnualSaving: null },
-  { id: 'o2', title: 'Alteryx licence', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'REJECTED', costAvoidance: 900000, netAnnualSaving: null },
+  { id: 'o1', title: 'Reuse budgeting platform', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'IMPLEMENTED', costAvoidance: 2500000, netAnnualSaving: null, recordedAt: '2025-09-01T00:00:00Z', register: { savingSource: 'Strategic alignment' } },
+  { id: 'o2', title: 'Alteryx licence', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'REJECTED', costAvoidance: 900000, netAnnualSaving: null, recordedAt: '2025-03-01T00:00:00Z', register: null },
 ]
 const REVIEWS = [
   { id: 'd1', title: 'Attendance devices RFP', reviewType: 'RFP', verdict: 'APPROVED', createdAt: '2026-07-01T00:00:00Z', summary: 'APPROVED - 99.5%' },
   { id: 'd2', title: 'CRM HLD', reviewType: 'HLD', verdict: 'NOT_APPROVED', createdAt: '2025-04-01T00:00:00Z', summary: 'NOT_APPROVED - 40%' },
 ]
 const REQUESTS = [
-  { id: 'r1', number: 'EAS-2025-0001', title: 'VoC CRM integration', service: { code: 'S04', nameEn: 'Change impact study', nameAr: 'x' }, statusCategory: 'DONE', statusNameEn: 'Impact assessed', onBehalfOf: { organization: 'Systems integration' }, createdAt: '2025-01-05T00:00:00Z', completedAt: '2025-01-09T00:00:00Z', overdue: false },
+  { id: 'r1', number: 'EAS-2025-0001', title: 'VoC CRM integration', service: { code: 'S04', nameEn: 'Change impact study', nameAr: 'x' }, statusCategory: 'DONE', statusNameEn: 'Impact assessed', onBehalfOf: { organization: 'Systems integration' }, createdAt: '2025-01-05T00:00:00Z', completedAt: '2025-01-09T00:00:00Z', dueAt: '2025-01-10T00:00:00Z', overdue: false },
   { id: 'r2', number: 'EAS-2025-0002', title: 'Portal RFP review', service: { code: 'S03', nameEn: 'Project review', nameAr: 'y' }, statusCategory: 'IN_PROGRESS', statusNameEn: 'Under review', onBehalfOf: { organization: 'Digital' }, createdAt: '2025-02-01T00:00:00Z', completedAt: null, overdue: true },
 ]
 function route() {
@@ -39,43 +39,59 @@ function route() {
 beforeEach(() => { mockPerms = ['FinancialValue.View', 'DesignReview.View', 'EaServices.View']; mockNav.mockReset(); global.fetch = route() as any })
 
 describe('ReportsPage', () => {
-  it('shows savings and cost avoidance from Financial Value and opens an opportunity', async () => {
+  it('opens on the first report the person may read', () => {
+    mockPerms = ['DesignReview.View', 'EaServices.View']
     render(<ReportsPage />)
+    expect(mockNav).toHaveBeenCalledWith('/reports/compliance', { replace: true })
+  })
+
+  it('savings: headline, stages, timeline and list from Financial Value; a stage filters the page', async () => {
+    render(<ReportsPage report="savings" />)
     await waitFor(() => expect(screen.getByTestId('rep-sav-table')).toBeInTheDocument())
-    expect(within(screen.getByTestId('rep-sav-tiles')).getByText('30,148,000 SAR')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('rep.status'), { target: { value: 'IMPLEMENTED' } })
-    expect(screen.queryByText('Alteryx licence')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Reuse budgeting platform'))
+    expect(within(screen.getByTestId('rep-sav-hero')).getByText('2,500,000 SAR')).toBeInTheDocument()
+    expect(within(screen.getByTestId('rep-sav-hero')).getByText('50%')).toBeInTheDocument() // 1 of 2 implemented
+    expect(within(screen.getByTestId('rep-sav-sources')).getByText('Strategic alignment')).toBeInTheDocument()
+    expect(within(screen.getByTestId('rep-sav-timeline')).getByText('Reuse budgeting platform')).toBeInTheDocument()
+    expect(within(screen.getByTestId('rep-sav-columns')).getByRole('img')).toBeInTheDocument()
+    fireEvent.click(within(screen.getByTestId('rep-sav-stages')).getByText('rep.sav.stage.ACHIEVED'))
+    expect(within(screen.getByTestId('rep-sav-table')).queryByText('Alteryx licence')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('rep.clear'))
+    expect(within(screen.getByTestId('rep-sav-table')).getByText('Alteryx licence')).toBeInTheDocument()
+    fireEvent.click(within(screen.getByTestId('rep-sav-table')).getByText('Reuse budgeting platform'))
     expect(mockNav).toHaveBeenCalledWith('/financial-value?opportunity=o1')
   })
 
-  it('lists compliance reviews with counts by decision and filters by year', async () => {
-    render(<ReportsPage />)
-    fireEvent.click(await screen.findByText(/rep\.tab\.compliance/))
+  it('compliance: decisions, approval rate and monthly trend; filters by year and by picking a decision', async () => {
+    render(<ReportsPage report="compliance" />)
     await waitFor(() => expect(screen.getByTestId('rep-cmp-table')).toBeInTheDocument())
-    const tiles = screen.getByTestId('rep-cmp-tiles')
-    expect(within(tiles).getAllByText('1')).toHaveLength(2) // one approved, one not approved
+    expect(within(screen.getByTestId('rep-cmp-hero')).getAllByText('50%').length).toBeGreaterThan(0)
+    fireEvent.click(within(screen.getByTestId('rep-cmp-verdicts')).getByText('rep.cmp.v.APPROVED'))
+    expect(within(screen.getByTestId('rep-cmp-table')).queryByText('CRM HLD')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('rep.clear'))
     fireEvent.change(screen.getByLabelText('rep.year'), { target: { value: '2026' } })
-    expect(screen.queryByText('CRM HLD')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Attendance devices RFP'))
+    expect(within(screen.getByTestId('rep-cmp-table')).queryByText('CRM HLD')).not.toBeInTheDocument()
+    fireEvent.click(within(screen.getByTestId('rep-cmp-table')).getByText('Attendance devices RFP'))
     expect(mockNav).toHaveBeenCalledWith('/design-reviews?review=d1')
   })
 
-  it('tracks EA requests of the chosen year from EA Services', async () => {
-    render(<ReportsPage />)
-    fireEvent.click(await screen.findByText(/rep\.tab\.requests/))
+  it('requests: completion, on-time and services of the chosen year from EA Services', async () => {
+    render(<ReportsPage report="requests" />)
     await waitFor(() => expect(screen.getByTestId('rep-req-table')).toBeInTheDocument())
     expect((global.fetch as jest.Mock).mock.calls.some(c => String(c[0]).includes('/ea-services/requests?scope=all&year='))).toBe(true)
+    const hero = screen.getByTestId('rep-req-hero')
+    expect(within(hero).getAllByText('50%').length).toBeGreaterThan(0) // completion 1 of 2
+    expect(within(hero).getByText('100%')).toBeInTheDocument() // on time 1 of 1 with a due date
+    expect(within(screen.getByTestId('rep-req-timeline')).getByText(/VoC CRM integration/)).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('rep.req.overdue_only'))
-    expect(screen.queryByText('VoC CRM integration')).not.toBeInTheDocument()
-    expect(screen.getByText('Portal RFP review')).toBeInTheDocument()
+    expect(within(screen.getByTestId('rep-req-table')).queryByText('VoC CRM integration')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('rep-req-table')).getByText('Portal RFP review')).toBeInTheDocument()
   })
 
-  it('shows only the reports the person may read', async () => {
+  it('refuses a report the person may not read', () => {
     mockPerms = ['EaServices.View']
-    render(<ReportsPage />)
-    await waitFor(() => expect(screen.getByTestId('rep-req-table')).toBeInTheDocument())
-    expect(screen.queryByText(/rep\.tab\.savings/)).not.toBeInTheDocument()
+    render(<ReportsPage report="savings" />)
+    expect(screen.getByText('rep.no_access')).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 
   it('writes CSV that Excel reads, quoting commas and quotes', () => {
@@ -84,6 +100,14 @@ describe('ReportsPage', () => {
 
   it('has English and Arabic text for every report string', () => {
     for (const [k, v] of Object.entries(REPORTS_TRANSLATIONS)) { expect(v.EN.trim()).not.toBe(''); expect(v.AR.trim()).not.toBe(''); expect(k.startsWith('rep.')).toBe(true) }
+    const fs = require('fs'); const path = require('path')
+    const src = fs.readFileSync(path.join(__dirname, '..', 'ReportsPage.tsx'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'components', 'Layout.tsx'), 'utf8')
+    const used = new Set<string>((src.match(/'rep\.[a-z_.A-Z0-9]+'/g) || []).map((m: string) => m.slice(1, -1)).filter((k: string) => !k.endsWith('.')))
+    for (const k of used) expect([k, REPORTS_TRANSLATIONS[k] ? 'ok' : 'missing']).toEqual([k, 'ok'])
+    for (const k of ['savings', 'compliance', 'requests']) { expect(REPORTS_TRANSLATIONS[`rep.${k}.subtitle`]).toBeDefined(); expect(REPORTS_TRANSLATIONS[`rep.${k}.page_help`]).toBeDefined() }
+    for (const st of ['POTENTIAL', 'PROGRESS', 'ACHIEVED', 'CLOSED']) expect(REPORTS_TRANSLATIONS[`rep.sav.stage.${st}`]).toBeDefined()
+    for (const k of ['gaps', 'risks', 'recommendations']) expect(REPORTS_TRANSLATIONS[`rep.cmp.${k}`]).toBeDefined()
+    for (const v of Object.values(REPORTS_TRANSLATIONS)) expect(/[\u0600-\u06FF]/.test(v.AR)).toBe(true)
     for (const k of ['rep.cmp.v.APPROVED', 'rep.cmp.v.CONDITIONAL', 'rep.cmp.v.NOT_APPROVED', 'rep.cmp.v.NONE', 'rep.req.cat.OPEN', 'rep.req.cat.DONE', 'rep.req.cat.CLOSED', 'rep.tab.savings', 'rep.tab.compliance', 'rep.tab.requests']) expect(REPORTS_TRANSLATIONS[k]).toBeDefined()
   })
 })

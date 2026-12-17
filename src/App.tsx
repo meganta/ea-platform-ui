@@ -137,7 +137,10 @@ export default function App() {
               <Route path="meta-model" element={<ProtectedRoute permission="MetaModel.View"><MetaModelPage /></ProtectedRoute>} />
               <Route path="ea-views" element={<ProtectedRoute permission="Views.View"><EaViewsPage /></ProtectedRoute>} />
               <Route path="connector-hub" element={<ProtectedRoute permission="Connector.View"><ConnectorHubPage /></ProtectedRoute>} />
-              <Route path="reports" element={<ProtectedRoute permission="Repository.View"><ReportsPage /></ProtectedRoute>} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="reports/savings" element={<ProtectedRoute permission="FinancialValue.View"><ReportsPage report="savings" /></ProtectedRoute>} />
+              <Route path="reports/compliance" element={<ProtectedRoute permission="DesignReview.View"><ReportsPage report="compliance" /></ProtectedRoute>} />
+              <Route path="reports/requests" element={<ProtectedRoute permission="EaServices.View"><ReportsPage report="requests" /></ProtectedRoute>} />
               <Route path="access-governance" element={<ProtectedRoute permission="Roles.View"><AccessGovernancePage /></ProtectedRoute>} />
               <Route path="users" element={<Navigate to="/access-governance?tab=users" replace />} />
               <Route path="getting-started" element={<ProtectedRoute permission="Settings.Manage"><SetupAssistantPage /></ProtectedRoute>} />
