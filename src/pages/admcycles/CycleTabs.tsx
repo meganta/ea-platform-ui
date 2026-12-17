@@ -89,7 +89,7 @@ function FileList({ files, cycleId, t, onError }: { files: DeliverableFile[]; cy
         <li key={f.id}>
           <button type="button" className="ac-btn ac-btn-link" onClick={() => admApi.download(cycleId, f).catch(onError)}>{f.fileName}</button>
           {f.origin === 'ORIGINAL' && <span className="ac-badge">{t('ac.original')}</span>}
-          <span className="ac-muted ac-small"> v{f.version}{f.domain ? ` · ${t(`ac.domain.${f.domain}`)}` : ''} · {f.origin === 'ORIGINAL' ? `${t('ac.issued')} ${day(f.issuedAt)}` : when(f.generatedAt)}{f.generatedBy && f.origin !== 'ORIGINAL' ? ` · ${f.generatedBy}` : ''}{f.note ? ` · ${f.note}` : ''}</span>
+          <span className="ac-muted ac-small"> {f.kind === 'SUPPORTING' ? '' : `v${f.version}`}{f.domain ? ` · ${t(`ac.domain.${f.domain}`)}` : ''} · {f.origin === 'ORIGINAL' ? `${t('ac.issued')} ${day(f.issuedAt)}` : when(f.generatedAt)}{f.generatedBy && f.origin !== 'ORIGINAL' ? ` · ${f.generatedBy}` : ''}{f.note ? ` · ${f.note}` : ''}</span>
         </li>
       ))}
     </ul>
