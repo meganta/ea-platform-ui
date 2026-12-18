@@ -12,7 +12,7 @@ export const ES_DYNAMIC_KEYS: string[] = [
   ...PRIORITIES.map(x => `es.priority.${x}`), ...SOURCES.map(x => `es.source.${x}`), ...SYNC_STATUSES.map(x => `es.sync.${x}`),
   ...CARD_LISTS.map(x => `es.card.${x}`), ...['catalogue', 'procedures', 'mine', 'queue', 'dashboard', 'settings'].map(x => `es.tab.${x}`),
   ...['REQUEST', 'PERIODIC'].map(x => `es.proc.trigger.${x}`),
-  ...['CREATED', 'TRANSITION', 'COMMENT', 'ASSIGNED', 'FEEDBACK', 'SYNC', 'IMPORTED'].map(x => `es.history.${x}`),
+  ...['CREATED', 'TRANSITION', 'COMMENT', 'ASSIGNED', 'FEEDBACK', 'SYNC', 'IMPORTED', 'RECORDED'].map(x => `es.history.${x}`),
 ]
 
 export const ES_TRANSLATIONS: Record<string, Entry> = {
@@ -134,6 +134,9 @@ export const ES_TRANSLATIONS: Record<string, Entry> = {
   'es.detail.open_jira': e('Open in Jira', 'فتح في جيرا'),
   'es.history.CREATED': e('Request opened', 'فتح الطلب'),
   'es.history.IMPORTED': e('Recorded from the earlier tracker', 'سجل من المتابعة السابقة'),
+  'es.history.RECORDED': e('Step recorded', 'خطوة مسجلة'),
+  'es.history.recorded_badge': e('Before ArchMind', 'قبل ArchMind'),
+  'es.history.with': e('With', 'بمشاركة'),
   'es.detail.imported': e('Recorded from {source}', 'مسجل من {source}'),
   'es.detail.imported_help': e('This request was handled before ArchMind and recorded from the EA team\'s request tracker on its own dates and status. Its steps were not taken in ArchMind.', 'هذا الطلب تم التعامل معه قبل ArchMind وسجل من سجل متابعة طلبات فريق البنية المؤسسية بتواريخه وحالته الأصلية. خطواته لم تنفذ داخل ArchMind.'),
   'es.field.requestingUnit': e('Requesting unit', 'الجهة الطالبة'),

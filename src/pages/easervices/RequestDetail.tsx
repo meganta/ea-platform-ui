@@ -6,6 +6,12 @@ import { Action, RequestDetail as Detail, easvcApi, label, nm, personName } from
 import { InputFields, filesList } from './RequestForm'
 import { ErrorBox, MAX_FILE, categoryClass, day, fill } from './shared'
 
+/** A person named on a recorded step, with their role in the reader's language. */
+const stepPerson = (p: { name: string; roleAr?: string; roleEn?: string }, isAR: boolean) => {
+  const role = isAR ? p.roleAr || p.roleEn : p.roleEn || p.roleAr
+  return role ? `${p.name} (${role})` : p.name
+}
+
 /** One request: where it is, the next steps the reader can take, information, files, comments, history, Jira and rating. */
 export default function RequestDetail({ id, canAssign, onBack }: { id: string; canAssign: boolean; onBack: () => void }) {
   const { t, isAR } = useLang()
@@ -189,7 +195,15 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
           {r.history.map(h => (
             <li key={h.id}>
               <div><strong>{h.transition ? nm(h.transition, isAR) : t(`es.history.${h.kind}`)}</strong>{h.toStatus && <span className="es-dim"> → {isAR ? h.toStatusNameAr : h.toStatusNameEn}</span>}</div>
-              <div className="es-dim">{personName(h.actor, isAR)} · <span dir="ltr">{h.createdAt.slice(0, 16).replace('T', ' ')}</span></div>
+              {h.recorded && h.performedBy ? (
+                <div className="es-dim">
+                  <span className="es-badge">{t('es.history.recorded_badge')}</span>{' '}
+                  {stepPerson(h.performedBy, isAR)} · <span dir="ltr">{h.createdAt.slice(0, 10)}</span>
+                  {!!h.participants?.length && <div>{t('es.history.with')}: {h.participants.map(p => stepPerson(p, isAR)).join('، ')}</div>}
+                </div>
+              ) : (
+                <div className="es-dim">{personName(h.actor, isAR)} · <span dir="ltr">{h.createdAt.slice(0, 16).replace('T', ' ')}</span></div>
+              )}
               {h.comment && <p className="es-pre">{h.comment}</p>}
             </li>
           ))}

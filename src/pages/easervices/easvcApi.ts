@@ -76,10 +76,14 @@ export interface ProcedurePreview {
   proposed: { statuses: number; steps: number; slaDays: number | null; processes: ProcessRef[] }
   runningRequests: number; jiraMappingsUnmatched: number
 }
+/** Someone named on a recorded past step (they may have no ArchMind account). */
+export interface StepPerson { name: string; email?: string; roleAr?: string; roleEn?: string }
 export interface HistoryItem {
-  id: string; kind: 'CREATED' | 'TRANSITION' | 'COMMENT' | 'ASSIGNED' | 'FEEDBACK' | 'SYNC' | 'IMPORTED'; transitionCode: string | null
+  id: string; kind: 'CREATED' | 'TRANSITION' | 'COMMENT' | 'ASSIGNED' | 'FEEDBACK' | 'SYNC' | 'IMPORTED' | 'RECORDED'; transitionCode: string | null
   transition: { nameAr: string; nameEn: string } | null; fromStatus: string | null; toStatus: string | null
   toStatusNameAr: string | null; toStatusNameEn: string | null; comment: string | null; values: any; actor: Person | null; createdAt: string
+  /** A step recorded from before ArchMind ran the request: who did it and who took part. */
+  recorded?: boolean; performedBy?: StepPerson | null; participants?: StepPerson[]
 }
 export interface RequestFile { id: string; inputKey: string | null; eventId: string | null; fileName: string; mimeType: string | null; size: number; uploadedBy: Person | null; createdAt: string }
 export interface RequestDetail extends Omit<RequestRow, 'service' | 'syncStatus' | 'externalKey' | 'externalUrl'> {
