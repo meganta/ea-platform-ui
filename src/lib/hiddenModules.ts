@@ -3,8 +3,9 @@
 // Their code stays in place; remove a path here to bring the module back.
 export const HIDDEN_MODULES = ['/adm', '/governance', '/financial-value', '/decision-evaluation', '/glossary'] as const
 
-/** Pages that belong to a hidden module although they live elsewhere (the savings report reads Financial Value; the review policy settings belong to Governance). */
-const HIDDEN_PAGES = ['/reports/savings', '/settings/governance']
+/** Pages that belong to a hidden module although they live elsewhere (the review policy settings belong to Governance).
+ * The savings report stays: it reads Financial Value's records but is its own page. */
+const HIDDEN_PAGES = ['/settings/governance']
 
 /** True when the address (path, optionally with a query) belongs to a hidden module. */
 export function isHiddenPath(path: string | null | undefined): boolean {

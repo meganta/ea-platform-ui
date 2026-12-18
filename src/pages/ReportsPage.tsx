@@ -149,7 +149,7 @@ function SavingsReport({ t, isAR }: { t: T; isAR: boolean }) {
           <Panel title={t('rep.sav.milestones')} className="rep-wide">
             <Timeline testId="rep-sav-timeline" empty={t('rep.empty')} items={latest(achieved, dateOf, 8).map(r => ({
               id: r.id, date: day(dateOf(r)), title: r.title, color: STAGE_COLOR.ACHIEVED, chip: t(`fv.status.${r.status}`),
-              meta: ` ${money(value(r), cur)} · ${sourceOf(r)}`, onOpen: () => nav(`/financial-value?opportunity=${r.id}`),
+              meta: ` ${money(value(r), cur)} · ${sourceOf(r)}`, onOpen: isHiddenPath('/financial-value') ? undefined : () => nav(`/financial-value?opportunity=${r.id}`),
             }))} />
           </Panel>
         </>
@@ -162,7 +162,7 @@ function SavingsReport({ t, isAR }: { t: T; isAR: boolean }) {
             <tbody>
               {shown.map(r => (
                 <tr key={r.id}>
-                  <td><button type="button" className="ah-link-btn" onClick={() => nav(`/financial-value?opportunity=${r.id}`)}>{r.title}</button></td>
+                  <td>{isHiddenPath('/financial-value') ? r.title : <button type="button" className="ah-link-btn" onClick={() => nav(`/financial-value?opportunity=${r.id}`)}>{r.title}</button>}</td>
                   <td className="rep-nowrap">{day(dateOf(r))}</td>
                   <td>{sourceOf(r)}</td><td>{t(`fv.benefit.${r.benefitType}`)}</td>
                   <td><span className={`rep-chip rep-s-${stageOf(r.status)}`}>{t(`fv.status.${r.status}`)}</span></td>
