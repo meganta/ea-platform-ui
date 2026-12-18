@@ -68,7 +68,7 @@ describe('EaServicesPage', () => {
     api({ 'GET /ea-services/me': () => ok(RIGHTS_REQUESTER), 'GET /ea-services/catalogue': () => ok([service(), s06]) })
     render(<EaServicesPage />)
     await screen.findByText('Compliance check')
-    expect(screen.getAllByRole('tab').map(x => x.textContent)).toEqual(['es.tab.catalogue', 'es.tab.mine'])
+    expect(screen.getAllByRole('tab').map(x => x.textContent)).toEqual(['es.tab.catalogue', 'es.tab.procedures', 'es.tab.mine'])
     const s02 = within(screen.getByTestId('service-S02')); const s06card = within(screen.getByTestId('service-S06'))
     expect(s02.getByRole('button', { name: 'es.request' })).toBeInTheDocument()
     expect(s06card.getByText('es.internal_only')).toBeInTheDocument()
@@ -81,7 +81,7 @@ describe('EaServicesPage', () => {
   it('managers see the work queue, service levels and settings tabs', async () => {
     api({ 'GET /ea-services/me': () => ok(RIGHTS_ALL), 'GET /ea-services/catalogue': () => ok([service()]) })
     render(<EaServicesPage />)
-    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(5))
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(6))
   })
 
   it('sends a request as multipart with the file under its input key, then opens it', async () => {
@@ -188,6 +188,7 @@ describe('EaServicesPage', () => {
       'GET /config/ea-services': () => ok({ defaultSlaDays: 10, jiraSync: { enabled: false, projectKey: '', issueType: 'Task', statusMap: {}, labels: ['archmind-ea-service'] } }),
       'GET /ea-services/sync-status': () => ok({ provider: { system: 'JIRA', configured: false, reason: 'x', baseUrl: null }, settings: {}, requests: {} }),
       'PUT /ea-services/catalogue/s2': () => ok(service()),
+      'GET /ea-services/catalogue/procedures/preview': () => ok([]),
     })
     render(<EaServicesPage />)
     expect(await screen.findByText('es.set.jira_not_configured')).toBeInTheDocument()
@@ -197,6 +198,94 @@ describe('EaServicesPage', () => {
     await waitFor(() => expect(fn.mock.calls.some(c => c[1]?.method === 'PUT')).toBe(true))
     const put = fn.mock.calls.find(c => c[1]?.method === 'PUT')!
     expect(JSON.parse(put[1].body).workflow.transitions[1].nameEn).toBe('Assess compliance with NORA')
+  })
+
+  const P044 = { code: 'OS-2-21-044', nameAr: 'إدارة الاحتياج', nameEn: 'EA demand and change request management' }
+  const procWf = {
+    statuses: [
+      { code: 'P044_RECEIVE', nameAr: 'استلام', nameEn: 'Receive the request', category: 'IN_PROGRESS', process: P044, roleEn: 'EA specialist', roleAr: 'أخصائي', days: 1, systems: ['Jira'] },
+      { code: 'P044_DONE', nameAr: 'تمت', nameEn: 'Request approved', category: 'DONE', process: P044 },
+    ],
+    transitions: [
+      { code: 'OPEN_044', nameAr: 'رفع', nameEn: 'Raise a demand', from: [], to: 'P044_RECEIVE', performer: 'REQUESTER', inputs: [], process: P044 },
+      { code: 'P044_RECEIVE_O1', nameAr: 'مكتمل', nameEn: 'Request complete', from: ['P044_RECEIVE'], to: 'P044_DONE', performer: 'EA_TEAM', inputs: [], process: P044 },
+      { code: 'P044_RECEIVE_O2', nameAr: 'غير مكتمل', nameEn: 'Request incomplete', from: ['P044_RECEIVE'], to: 'P044_DONE', performer: 'EA_TEAM', inputs: [], commentRequired: true, process: P044 },
+    ],
+  }
+
+  it('the catalogue shows which procedures a service runs and its flow by procedure, with roles, days and outcomes', async () => {
+    api({ 'GET /ea-services/me': () => ok(RIGHTS_ALL), 'GET /ea-services/catalogue': () => ok([service({ code: 'S04', workflow: procWf, workflowSource: 'PROCESS', processes: [P044] })]) })
+    render(<EaServicesPage />)
+    expect(await screen.findByText(/es.proc.runs_by/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('es.details'))
+    expect(screen.getByText('EA demand and change request management')).toBeInTheDocument()
+    expect(screen.getByText(/EA specialist · es.proc.days · Jira/)).toBeInTheDocument()
+    expect(screen.getByText(/Request complete \/ Request incomplete/)).toBeInTheDocument()
+  })
+
+  it('the procedures tab lists each procedure with its services, Repository object and steps', async () => {
+    mockParams = new URLSearchParams({ tab: 'procedures' })
+    api({
+      'GET /ea-services/me': () => ok(RIGHTS_REQUESTER), 'GET /ea-services/catalogue': () => ok([service()]),
+      'GET /ea-services/procedures': () => ok([
+        { ...P044, documentedCode: 'OS-2-21-044', trigger: 'REQUEST', endAr: 'تمت', endEn: 'Request approved', usualDays: 13, services: ['S04'], calledBy: [],
+          repositoryAsset: { id: 'a1', name: 'x', assetCode: 'BP00008' },
+          steps: [
+            { key: 'receive', kind: 'TASK', nameAr: '', nameEn: 'Receive the request', roleAr: '', roleEn: 'EA specialist', days: 1, systems: ['Jira'], call: null, next: null, options: [{ labelAr: '', labelEn: 'Request complete', next: 'exception' }, { labelAr: '', labelEn: 'Request incomplete', next: 'END' }] },
+            { key: 'exception', kind: 'CALL', nameAr: '', nameEn: 'EA compliance exception governance', roleAr: null, roleEn: null, days: null, systems: [], call: 'OS-2-21-041', next: 'END', options: [] },
+          ] },
+        { code: 'PROC-SOL', documentedCode: null, nameAr: '', nameEn: 'Architecture solution compliance review', trigger: 'REQUEST', endAr: '', endEn: 'Done', usualDays: null, services: ['S02'], calledBy: [], repositoryAsset: null, steps: [] },
+      ]),
+    })
+    render(<EaServicesPage />)
+    const card = await screen.findByTestId('procedure-OS-2-21-044')
+    expect(within(card).getByText('es.proc.open_repo (BP00008)').closest('a')).toHaveAttribute('href', '/repository?asset=a1')
+    fireEvent.click(within(card).getByText('es.proc.show_steps'))
+    expect(within(card).getByText('Request complete → EA compliance exception governance')).toBeInTheDocument()
+    expect(within(card).getByText('Request incomplete → Request approved')).toBeInTheDocument()
+    const sol = screen.getByTestId('procedure-PROC-SOL')
+    expect(within(sol).getByText('es.proc.no_code')).toBeInTheDocument()
+    expect(within(sol).getByText('es.proc.not_in_repo')).toBeInTheDocument()
+  })
+
+  it('a request run by procedures shows its progress grouped by procedure', async () => {
+    mockParams = new URLSearchParams({ tab: 'mine', request: 'r1' })
+    api({
+      'GET /ea-services/me': () => ok(RIGHTS_REQUESTER), 'GET /ea-services/catalogue': () => ok([service()]),
+      'GET /ea-services/requests/r1': () => ok(detail({ actions: [], canSync: false, canAssign: false, path: [
+        { code: 'P044_RECEIVE', nameAr: '', nameEn: 'Receive the request', category: 'IN_PROGRESS', state: 'CURRENT', process: P044, roleEn: 'EA specialist', roleAr: '', days: 1 },
+        { code: 'P044_DONE', nameAr: '', nameEn: 'Request approved', category: 'DONE', state: 'AHEAD', process: P044 },
+      ] })),
+    })
+    render(<EaServicesPage />)
+    expect(await screen.findByText('EA demand and change request management')).toBeInTheDocument()
+    expect(screen.getByText('Receive the request').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByText('EA specialist · es.proc.days')).toBeInTheDocument()
+  })
+
+  it('settings: previews and runs the chosen services by their procedures, or back to the guide flow', async () => {
+    mockParams = new URLSearchParams({ tab: 'settings' })
+    const preview = [
+      { id: 's4', code: 'S04', nameAr: '', nameEn: 'Change impact study', current: { source: 'DOCUMENT', version: 1, statuses: 7, steps: 7, slaDays: 14, processes: [] }, proposed: { statuses: 23, steps: 32, slaDays: 13, processes: [P044] }, runningRequests: 2, jiraMappingsUnmatched: 3 },
+      { id: 's7', code: 'S07', nameAr: '', nameEn: 'Asset development', current: { source: 'PROCESS', version: 2, statuses: 6, steps: 8, slaDays: 20, processes: [] }, proposed: { statuses: 6, steps: 8, slaDays: 20, processes: [] }, runningRequests: 0, jiraMappingsUnmatched: 0 },
+    ]
+    const fn = api({
+      'GET /ea-services/me': () => ok(RIGHTS_ALL), 'GET /ea-services/catalogue': () => ok([service()]),
+      'GET /ea-services/catalogue/procedures/preview': () => ok(preview),
+      'POST /ea-services/catalogue/procedures/apply': () => ok({ applied: [{ code: 'S04', source: 'PROCESS', version: 2, statuses: 23, steps: 32, slaDays: 13 }] }),
+      'GET /config/ea-services': () => ok({ defaultSlaDays: 10, jiraSync: { enabled: false, projectKey: '', issueType: 'Task', statusMap: {}, labels: [] } }),
+      'GET /ea-services/sync-status': () => ok({ provider: { system: 'JIRA', configured: false, reason: 'x', baseUrl: null }, settings: {}, requests: {} }),
+    })
+    window.confirm = jest.fn(() => true)
+    render(<EaServicesPage />)
+    expect(await screen.findByText('es.proc.jira_unmatched')).toBeInTheDocument()
+    // Services already run by their procedures are not pre-selected.
+    expect(screen.getByLabelText('S04 · Change impact study')).toBeChecked()
+    expect(screen.getByLabelText('S07 · Asset development')).not.toBeChecked()
+    fireEvent.click(screen.getByText('es.proc.apply'))
+    await screen.findByText('es.proc.applied')
+    const post = fn.mock.calls.find(c => c[1]?.method === 'POST')!
+    expect(JSON.parse(post[1].body)).toEqual({ serviceCodes: ['S04'], source: 'PROCESS' })
   })
 
   it('reads Arabic file names and API errors with problems', () => {

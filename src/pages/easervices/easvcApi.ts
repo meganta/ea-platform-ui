@@ -5,7 +5,7 @@ export type StatusCategory = 'OPEN' | 'IN_PROGRESS' | 'REVIEW' | 'DONE' | 'CLOSE
 export type InputType = 'TEXT' | 'LONG_TEXT' | 'NUMBER' | 'DATE' | 'FILE'
 export type ServiceType = 'INTERNAL' | 'EXTERNAL' | 'BOTH'
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH'
-export type WorkflowSource = 'DOCUMENT' | 'DEFAULT' | 'CUSTOM'
+export type WorkflowSource = 'DOCUMENT' | 'DEFAULT' | 'CUSTOM' | 'PROCESS'
 export type SyncStatus = 'NOT_SYNCED' | 'SYNCED' | 'FAILED' | 'NOT_CONFIGURED'
 
 export const PERFORMERS: Performer[] = ['REQUESTER', 'EA_TEAM', 'APPROVER']
@@ -14,12 +14,17 @@ export const ALL_CATEGORIES: StatusCategory[] = ['OPEN', 'IN_PROGRESS', 'REVIEW'
 export const INPUT_TYPES: InputType[] = ['TEXT', 'LONG_TEXT', 'NUMBER', 'DATE', 'FILE']
 export const SERVICE_TYPES: ServiceType[] = ['INTERNAL', 'EXTERNAL', 'BOTH']
 export const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH']
-export const SOURCES: WorkflowSource[] = ['DOCUMENT', 'DEFAULT', 'CUSTOM']
+export const SOURCES: WorkflowSource[] = ['DOCUMENT', 'DEFAULT', 'CUSTOM', 'PROCESS']
 export const SYNC_STATUSES: SyncStatus[] = ['NOT_SYNCED', 'SYNCED', 'FAILED', 'NOT_CONFIGURED']
 
-export interface WorkflowStatus { code: string; nameAr: string; nameEn: string; category: StatusCategory }
+/** The documented procedure a status or step belongs to (services run by procedures). */
+export interface ProcessRef { code: string; nameAr: string; nameEn: string }
+export interface WorkflowStatus {
+  code: string; nameAr: string; nameEn: string; category: StatusCategory
+  process?: ProcessRef; roleAr?: string; roleEn?: string; days?: number; systems?: string[]
+}
 export interface WorkflowInput { key: string; labelAr: string; labelEn: string; type: InputType; required: boolean }
-export interface WorkflowTransition { code: string; nameAr: string; nameEn: string; from: string[]; to: string; performer: Performer; inputs: WorkflowInput[]; commentRequired?: boolean }
+export interface WorkflowTransition { code: string; nameAr: string; nameEn: string; from: string[]; to: string; performer: Performer; inputs: WorkflowInput[]; commentRequired?: boolean; process?: ProcessRef }
 export interface ServiceWorkflow { statuses: WorkflowStatus[]; transitions: WorkflowTransition[] }
 
 /** The service card of the EA service guide (Arabic, as written in the guide). */
@@ -38,6 +43,8 @@ export interface EaService {
   serviceType: ServiceType; ownerUnit: string | null; slaDays: number | null; effectiveSlaDays: number | null; active: boolean
   workflow: ServiceWorkflow; workflowSource: WorkflowSource; workflowVersion: number; sortOrder: number
   openingInputs: WorkflowInput[]; requestCount: number; details: ServiceCard | null
+  /** The documented procedures the service runs (empty for a guide or hand-made flow). */
+  processes?: ProcessRef[]
 }
 
 export interface RequestRow {
@@ -48,7 +55,27 @@ export interface RequestRow {
 }
 export interface OnBehalfOf { name: string; organization: string; email: string; phone: string }
 export interface Action { code: string; nameAr: string; nameEn: string; to: string; performer: Performer | 'PLATFORM'; inputs: WorkflowInput[]; commentRequired: boolean; platform: boolean }
-export interface PathStep { code: string; nameAr: string; nameEn: string; category: StatusCategory; state: 'PASSED' | 'CURRENT' | 'AHEAD' }
+export interface PathStep {
+  code: string; nameAr: string; nameEn: string; category: StatusCategory; state: 'PASSED' | 'CURRENT' | 'AHEAD'
+  process?: ProcessRef; roleAr?: string; roleEn?: string; days?: number
+}
+
+/** One documented procedure of the EA department (GET /ea-services/procedures). */
+export interface ProcedureStep {
+  key: string; kind: 'TASK' | 'DECISION' | 'CALL'; nameAr: string; nameEn: string; roleAr: string | null; roleEn: string | null
+  days: number | null; systems: string[]; call: string | null; next: string | null; options: Array<{ labelAr: string; labelEn: string; next: string }>
+}
+export interface Procedure {
+  code: string; documentedCode: string | null; nameAr: string; nameEn: string; trigger: 'REQUEST' | 'PERIODIC'; endAr: string; endEn: string
+  usualDays: number | null; services: string[]; calledBy: string[]
+  repositoryAsset: { id: string; name: string; assetCode: string | null } | null; steps: ProcedureStep[]
+}
+export interface ProcedurePreview {
+  id: string; code: string; nameAr: string; nameEn: string
+  current: { source: WorkflowSource; version: number; statuses: number; steps: number; slaDays: number | null; processes: ProcessRef[] }
+  proposed: { statuses: number; steps: number; slaDays: number | null; processes: ProcessRef[] }
+  runningRequests: number; jiraMappingsUnmatched: number
+}
 export interface HistoryItem {
   id: string; kind: 'CREATED' | 'TRANSITION' | 'COMMENT' | 'ASSIGNED' | 'FEEDBACK' | 'SYNC' | 'IMPORTED'; transitionCode: string | null
   transition: { nameAr: string; nameEn: string } | null; fromStatus: string | null; toStatus: string | null
@@ -124,6 +151,10 @@ export const easvcApi = {
   updateService: (id: string, body: Partial<EaService>) => call<EaService>(`${S}/catalogue/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteService: (id: string) => call<{ deleted: boolean }>(`${S}/catalogue/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   addDefaults: () => call<{ added: string[] }>(`${S}/catalogue/defaults`, { method: 'POST' }),
+  procedures: () => call<Procedure[]>(`${S}/procedures`),
+  previewProcedures: () => call<ProcedurePreview[]>(`${S}/catalogue/procedures/preview`),
+  applyProcedures: (serviceCodes: string[], source: 'PROCESS' | 'GUIDE') =>
+    call<{ applied: Array<{ code: string; source: WorkflowSource; version: number; statuses: number; steps: number; slaDays: number | null }> }>(`${S}/catalogue/procedures/apply`, { method: 'POST', body: JSON.stringify({ serviceCodes, source }) }),
   requests: (q: Record<string, string | undefined>) => call<{ scope: 'mine' | 'all'; requests: RequestRow[] }>(`${S}/requests${qs(q)}`),
   request: (id: string) => call<RequestDetail>(`${S}/requests/${encodeURIComponent(id)}`),
   create: (fields: { serviceId: string; title: string; description?: string; priority?: Priority; values?: Record<string, string>; onBehalfOf?: OnBehalfOf | null }, files: Array<{ key: string; file: File }>) =>

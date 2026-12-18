@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import { CARD_LISTS, EaService, Rights, nm } from './easvcApi'
 import { fill } from './shared'
+import { ProcessFlow } from './Procedures'
 
 /** The EA service catalogue: one card per service, its service card and flow on demand, and Request. */
 export default function Catalogue({ services, rights, onRequest }: { services: EaService[]; rights: Rights; onRequest: (s: EaService) => void }) {
@@ -24,6 +25,7 @@ export default function Catalogue({ services, rights, onRequest }: { services: E
               <span className="es-badge es-neutral">{s.effectiveSlaDays ? fill(t('es.target_days'), { n: s.effectiveSlaDays }) : t('es.no_target')}</span>
               <span className="es-badge es-neutral">{fill(t('es.steps_count'), { n: s.workflow.transitions.length })}</span>
               {!s.active && <span className="es-badge es-bad">{t('es.inactive')}</span>}
+              {!!s.processes?.length && <span className="es-badge es-info" title={t('es.proc.badge_help')}>{fill(t('es.proc.runs_by'), { names: s.processes.map(p => nm(p, isAR)).join(' + ') })}</span>}
             </div>
             <div className="es-row">
               {rights.request && s.active && !internalOnly && <button className="btn btn-primary" onClick={() => onRequest(s)}>{t('es.request')}</button>}
@@ -44,14 +46,14 @@ export default function Catalogue({ services, rights, onRequest }: { services: E
                   </div>
                 )}
                 <h4>{t('es.flow')}</h4>
-                <ol className="es-flow">
+                {s.processes?.length ? <ProcessFlow workflow={s.workflow} /> : <ol className="es-flow">
                   {s.workflow.transitions.map(tr => (
                     <li key={tr.code}>
                       <strong>{nm(tr, isAR)}</strong>
                       <span className="es-dim"> · {t(`es.performer.${tr.performer}`)} → {nm(s.workflow.statuses.find(x => x.code === tr.to), isAR)}</span>
                     </li>
                   ))}
-                </ol>
+                </ol>}
               </div>
             )}
           </article>
