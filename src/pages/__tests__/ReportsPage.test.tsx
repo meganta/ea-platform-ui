@@ -1,6 +1,12 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import ReportsPage, { toCsv } from '../ReportsPage'
 import { REPORTS_TRANSLATIONS } from '../reports/reportsStrings'
+let mockHidden = false;
+jest.mock('../../lib/hiddenModules', () => {
+  const actual = jest.requireActual('../../lib/hiddenModules');
+  return { ...actual, isHiddenPath: (p: string) => mockHidden && actual.isHiddenPath(p) };
+});
+
 
 const mockNav = jest.fn()
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNav }), { virtual: true })
@@ -37,6 +43,16 @@ function route() {
   })
 }
 beforeEach(() => { mockPerms = ['FinancialValue.View', 'DesignReview.View', 'EaServices.View']; mockNav.mockReset(); global.fetch = route() as any })
+
+describe('ReportsPage with Financial Value taken out', () => {
+  afterEach(() => { mockHidden = false })
+  it('does not offer the savings report and opens on the next one', () => {
+    mockHidden = true
+    mockPerms = ['FinancialValue.View', 'DesignReview.View', 'EaServices.View']
+    render(<ReportsPage />)
+    expect(mockNav).toHaveBeenCalledWith('/reports/compliance', { replace: true })
+  })
+})
 
 describe('ReportsPage', () => {
   it('opens on the first report the person may read', () => {

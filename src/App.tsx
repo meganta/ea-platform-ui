@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { isHiddenPath } from './lib/hiddenModules'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { LangProvider } from './contexts/LangContext'
 import { BrandingProvider } from './contexts/BrandingContext'
@@ -59,6 +60,11 @@ import OutreachSettingsPage from './pages/owner/outreach/OutreachSettingsPage'
 import OutreachPagePage, { LinkedInCallbackPage } from './pages/owner/outreach/OutreachPagePage'
 import './styles.css'
 
+/** A page of a module taken out of ArchMind for now opens the dashboard instead. */
+function Hidden({ path, children }: { path: string; children: React.ReactNode }) {
+  return isHiddenPath(path) ? <Navigate to="/app" replace /> : <>{children}</>
+}
+
 function ProtectedRoute({ children, permission, superadminOnly }: { children: React.ReactNode; permission?: string; superadminOnly?: boolean }) {
   const { user, loading, hasPermission } = useAuth()
   if (loading) return <div className="loading-screen"><div className="spinner"/></div>
@@ -112,33 +118,33 @@ export default function App() {
             </Route>
             <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route path="/app" element={<DashboardPage />} />
-              <Route path="adm" element={<ProtectedRoute permission="Repository.View"><AdmPage /></ProtectedRoute>} />
+              <Route path="adm" element={<Hidden path="/adm"><ProtectedRoute permission="Repository.View"><AdmPage /></ProtectedRoute></Hidden>} />
               <Route path="adm-cycles" element={<ProtectedRoute permission="Repository.View"><AdmCyclesPage /></ProtectedRoute>} />
               <Route path="copilot" element={<ProtectedRoute permission="AIArchitect.Use"><CopilotPage /></ProtectedRoute>} />
               <Route path="reference-architectures" element={<ProtectedRoute permission="ReferenceArchitecture.View"><ReferenceArchitecturesPage /></ProtectedRoute>} />
               <Route path="architecture-health" element={<ProtectedRoute permission="ArchitectureHealth.View"><ArchitectureHealthPage /></ProtectedRoute>} />
-              <Route path="financial-value" element={<ProtectedRoute permission="FinancialValue.View"><FinancialValuePage /></ProtectedRoute>} />
+              <Route path="financial-value" element={<Hidden path="/financial-value"><ProtectedRoute permission="FinancialValue.View"><FinancialValuePage /></ProtectedRoute></Hidden>} />
               <Route path="deliverables" element={<ProtectedRoute permission="Repository.Export"><EaDeliverablesPage /></ProtectedRoute>} />
               <Route path="design-reviews" element={<ProtectedRoute permission="DesignReview.View"><DesignReviewsPage /></ProtectedRoute>} />
               <Route path="ea-services" element={<ProtectedRoute permission="EaServices.Request"><EaServicesPage /></ProtectedRoute>} />
               <Route path="repository" element={<ProtectedRoute permission="Repository.View"><RepositoryPage /></ProtectedRoute>} />
               <Route path="knowledge" element={<ProtectedRoute permission="Repository.View"><KnowledgePage /></ProtectedRoute>} />
-              <Route path="glossary" element={<ProtectedRoute permission="Repository.View"><GlossaryPage /></ProtectedRoute>} />
+              <Route path="glossary" element={<Hidden path="/glossary"><ProtectedRoute permission="Repository.View"><GlossaryPage /></ProtectedRoute></Hidden>} />
               <Route path="settings" element={<ProtectedRoute permission="Settings.Manage"><Navigate to="/settings/organization" replace /></ProtectedRoute>} />
               <Route path="settings/organization" element={<ProtectedRoute permission="Settings.Manage"><OrganizationSettingsPage /></ProtectedRoute>} />
               <Route path="settings/ai" element={<ProtectedRoute permission="Settings.Manage"><AiSettingsPage /></ProtectedRoute>} />
               <Route path="settings/knowledge-base" element={<ProtectedRoute permission="Settings.Manage"><KnowledgeBaseSettingsPage /></ProtectedRoute>} />
-              <Route path="settings/governance" element={<ProtectedRoute permission="Settings.Manage"><GovernanceSettingsPage /></ProtectedRoute>} />
+              <Route path="settings/governance" element={<Hidden path="/settings/governance"><ProtectedRoute permission="Settings.Manage"><GovernanceSettingsPage /></ProtectedRoute></Hidden>} />
               <Route path="settings/output" element={<ProtectedRoute permission="Settings.Manage"><OutputSettingsPage /></ProtectedRoute>} />
               <Route path="settings/notifications" element={<ProtectedRoute permission="Settings.Manage"><NotificationsSettingsPage /></ProtectedRoute>} />
               <Route path="settings/users" element={<Navigate to="/access-governance?tab=users" replace />} />
               <Route path="settings/api-billing" element={<ProtectedRoute permission="Settings.Manage"><ApiBillingSettingsPage /></ProtectedRoute>} />
-              <Route path="governance" element={<ProtectedRoute permission="Reviews.View"><GovernancePage /></ProtectedRoute>} />
+              <Route path="governance" element={<Hidden path="/governance"><ProtectedRoute permission="Reviews.View"><GovernancePage /></ProtectedRoute></Hidden>} />
               <Route path="meta-model" element={<ProtectedRoute permission="MetaModel.View"><MetaModelPage /></ProtectedRoute>} />
               <Route path="ea-views" element={<ProtectedRoute permission="Views.View"><EaViewsPage /></ProtectedRoute>} />
               <Route path="connector-hub" element={<ProtectedRoute permission="Connector.View"><ConnectorHubPage /></ProtectedRoute>} />
               <Route path="reports" element={<ReportsPage />} />
-              <Route path="reports/savings" element={<ProtectedRoute permission="FinancialValue.View"><ReportsPage report="savings" /></ProtectedRoute>} />
+              <Route path="reports/savings" element={<Hidden path="/reports/savings"><ProtectedRoute permission="FinancialValue.View"><ReportsPage report="savings" /></ProtectedRoute></Hidden>} />
               <Route path="reports/compliance" element={<ProtectedRoute permission="DesignReview.View"><ReportsPage report="compliance" /></ProtectedRoute>} />
               <Route path="reports/requests" element={<ProtectedRoute permission="EaServices.View"><ReportsPage report="requests" /></ProtectedRoute>} />
               <Route path="access-governance" element={<ProtectedRoute permission="Roles.View"><AccessGovernancePage /></ProtectedRoute>} />
@@ -150,7 +156,7 @@ export default function App() {
               <Route path="innovation" element={<ProtectedRoute permission="Innovation.View"><InnovationPage /></ProtectedRoute>} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="billing" element={<ProtectedRoute permission="Settings.Manage"><BillingPage /></ProtectedRoute>} />
-              <Route path="decision-evaluation" element={<ProtectedRoute permission="DecisionEvaluation.ViewAssessments"><DecisionEvaluationPage /></ProtectedRoute>} />
+              <Route path="decision-evaluation" element={<Hidden path="/decision-evaluation"><ProtectedRoute permission="DecisionEvaluation.ViewAssessments"><DecisionEvaluationPage /></ProtectedRoute></Hidden>} />
               <Route path="ea-planning" element={<ProtectedRoute permission="Repository.View"><EaPlanningPage /></ProtectedRoute>} />
               <Route path="demo-requests" element={<Navigate to="/app" replace />} />
             </Route>

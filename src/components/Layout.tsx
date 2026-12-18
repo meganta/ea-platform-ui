@@ -1,4 +1,5 @@
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { isHiddenPath } from '../lib/hiddenModules'
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import DelegatedAccessBanner from './DelegatedAccessBanner'
@@ -164,7 +165,8 @@ export default function Layout() {
   // A group is shown with the children the person may open; a group whose
   // children are all hidden is hidden too.
   const visibleNav = navItems
-    .map(item => (item.children ? { ...item, children: item.children.filter(canSee) } : item))
+    .filter(item => !isHiddenPath(item.to))
+    .map(item => (item.children ? { ...item, children: item.children.filter(c => canSee(c) && !isHiddenPath(c.to)) } : item))
     .filter(item => canSee(item) && (!item.children || item.children.length > 0))
 
   const renderItem = (item: NavItem) => item.children ? (
