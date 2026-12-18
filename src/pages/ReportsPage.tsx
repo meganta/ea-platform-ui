@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { isHiddenPath } from '../lib/hiddenModules'
 import { useNavigate } from 'react-router-dom'
 import { useLang } from '../contexts/LangContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -387,7 +388,7 @@ export default function ReportsPage({ report }: { report?: ReportKey }) {
   const { t, isAR } = useLang()
   const { hasPermission } = useAuth() as any
   const nav = useNavigate()
-  const allowed = REPORTS.filter(r => !hasPermission || hasPermission(r.perm))
+  const allowed = REPORTS.filter(r => !isHiddenPath(`/reports/${r.key}`) && (!hasPermission || hasPermission(r.perm)))
   const current = allowed.find(r => r.key === report)
   useEffect(() => { if (!report && allowed[0]) nav(`/reports/${allowed[0].key}`, { replace: true }) }, [report, allowed.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const shownKey = current?.key

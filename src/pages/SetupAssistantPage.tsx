@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isHiddenPath } from '../lib/hiddenModules'
 import { useLang } from '../contexts/LangContext'
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://archmindworks.com/api/v1'
@@ -272,7 +273,7 @@ function Step4Actions({ onComplete }: any) {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   useEffect(() => { authFetch('/setup/actions').then(setData).finally(() => setLoading(false)) }, [])
-  const routes: Record<string, string> = { UPLOAD_KB: '/knowledge', UPLOAD_REPO: '/repository', GENERATE_FOUNDATION: '/setup', START_ADM: '/adm', SETUP_GOVERNANCE: '/settings' }
+  const routes: Record<string, string> = { UPLOAD_KB: '/knowledge', UPLOAD_REPO: '/repository', GENERATE_FOUNDATION: '/setup', START_ADM: isHiddenPath('/adm') ? '/adm-cycles' : '/adm', SETUP_GOVERNANCE: '/settings' }
   return (
     <div>
       <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 14 }}>الخطوات المقترحة لتطوير منظومة البنية المؤسسية</div>

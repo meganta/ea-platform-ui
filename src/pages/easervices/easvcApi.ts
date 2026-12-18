@@ -56,7 +56,7 @@ export interface RequestRow {
 export interface OnBehalfOf { name: string; organization: string; email: string; phone: string }
 export interface Action { code: string; nameAr: string; nameEn: string; to: string; performer: Performer | 'PLATFORM'; inputs: WorkflowInput[]; commentRequired: boolean; platform: boolean }
 export interface PathStep {
-  code: string; nameAr: string; nameEn: string; category: StatusCategory; state: 'PASSED' | 'CURRENT' | 'AHEAD'
+  code: string; nameAr: string; nameEn: string; category: StatusCategory; state: 'PASSED' | 'CURRENT' | 'AHEAD' | 'SKIPPED'
   process?: ProcessRef; roleAr?: string; roleEn?: string; days?: number
 }
 

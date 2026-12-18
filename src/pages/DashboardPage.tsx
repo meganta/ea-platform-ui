@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { isHiddenPath } from '../lib/hiddenModules'
 import { useNavigate } from 'react-router-dom'
 import { useLang } from '../contexts/LangContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -45,7 +46,8 @@ export default function DashboardPage() {
   const can = useMemo(() => ({
     repository: hasPermission('Repository.View'),
     health: hasPermission('ArchitectureHealth.View'),
-    reviews: hasPermission('Reviews.View'),
+    reviews: hasPermission('Reviews.View') && !isHiddenPath('/governance'),
+    admModule: !isHiddenPath('/adm'),
     copilot: hasPermission('AIArchitect.Use'),
     views: hasPermission('Views.View'),
   }), [hasPermission])
@@ -62,7 +64,7 @@ export default function DashboardPage() {
       can.reviews ? get('/governance/stats') : null,
       can.reviews ? get('/governance/reviews?page=1&limit=5') : null,
       can.repository ? get('/ea-planning/dashboard') : null,
-      can.repository ? get('/adm/cycles') : null,
+      can.repository && can.admModule ? get('/adm/cycles') : null,
     ])
     setData({
       summary, health: health && Array.isArray(health.domains) ? health : null,
@@ -77,7 +79,7 @@ export default function DashboardPage() {
   const domains = data.health?.domains || []
   const maturity = enterpriseMaturity(domains)
   const completeness = enterpriseCompleteness(domains)
-  const attention = attentionItems({ insights: data.insights || [], topActions: data.health?.topActions, gov: data.gov })
+  const attention = attentionItems({ insights: (data.insights || []).filter((i: any) => !isHiddenPath(i.link)), topActions: data.health?.topActions, gov: can.reviews ? data.gov : null })
   const orgName = isAR ? (branding?.organizationNameAr || branding?.organizationNameEn) : (branding?.organizationNameEn || branding?.organizationNameAr)
   // Latin digits in both languages, so counts, percentages and scores read the same way everywhere on the page.
   const numLocale = isAR ? 'ar-SA-u-nu-latn' : 'en-US'
@@ -206,7 +208,7 @@ export default function DashboardPage() {
             {can.repository && (data.plans || data.cycles) && (
               <section className="card dsh-card">
                 <CardHead title={t('dashboard.delivery.title')} help={t('dashboard.delivery.help')} />
-                <Delivery plans={data.plans} cycles={data.cycles || []} t={t} onPlans={() => nav('/ea-planning')} onCycles={() => nav('/adm')} />
+                <Delivery plans={data.plans} cycles={data.cycles || []} t={t} onPlans={() => nav('/ea-planning')} onCycles={() => nav(can.admModule ? '/adm' : '/adm-cycles')} />
               </section>
             )}
           </div>

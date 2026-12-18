@@ -1,5 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import Layout from '../Layout';
+let mockHidden = false;
+jest.mock('../../lib/hiddenModules', () => {
+  const actual = jest.requireActual('../../lib/hiddenModules');
+  return { ...actual, isHiddenPath: (p: string) => mockHidden && actual.isHiddenPath(p) };
+});
+
 
 let mockLocale = 'EN';
 let mockPermission = true;
@@ -49,6 +55,23 @@ it('retains permission filtering and Arabic menu labels and direction', () => {
   expect(screen.getByRole('button', { name: 'إغلاق قائمة الوحدات' })).toBeInTheDocument();
   expect(container.firstChild).toHaveAttribute('dir', 'rtl');
   expect(screen.queryByRole('link', { name: /nav.copilot/ })).not.toBeInTheDocument();
+});
+
+describe('modules taken out of ArchMind for now', () => {
+  afterEach(() => { mockHidden = false; });
+  it('the menu shows no ADM, Governance, Financial Value, Decision & Evaluation, Glossary, savings report or governance settings', () => {
+    mockHidden = true;
+    mockPerms = ['Repository.View', 'AIArchitect.Use', 'Reviews.View', 'DecisionEvaluation.ViewAssessments', 'FinancialValue.View', 'DesignReview.View', 'EaServices.View', 'Settings.Manage'];
+    render(<Layout />);
+    const links = () => screen.getAllByRole('link').map(a => a.getAttribute('href'));
+    for (const to of ['/adm', '/governance', '/financial-value', '/decision-evaluation', '/glossary']) expect(links()).not.toContain(to);
+    expect(links()).toEqual(expect.arrayContaining(['/adm-cycles', '/repository']));
+    fireEvent.click(screen.getByRole('button', { name: /rep.nav.group/ }));
+    expect(links()).not.toContain('/reports/savings');
+    expect(links()).toEqual(expect.arrayContaining(['/reports/compliance', '/reports/requests']));
+    fireEvent.click(screen.getByRole('button', { name: /Settings/ }));
+    expect(links()).not.toContain('/settings/governance');
+  });
 });
 
 describe('the menu follows the roles in Access Governance', () => {

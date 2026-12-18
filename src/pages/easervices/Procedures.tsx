@@ -53,6 +53,7 @@ export function ProcessPath({ path }: { path: PathStep[] }) {
       {groupByProcess(path).map(g => (
         <section key={g.process?.code ?? 'none'} className="es-proc-group">
           {g.process && <h4>{nm(g.process, isAR)}</h4>}
+          {g.process && g.items.every(p => p.state === 'SKIPPED') ? <p className="es-dim es-small">{t('es.path.skipped_group')}</p> : (
           <ol className="es-path">
             {g.items.map(p => (
               <li key={p.code} className={`es-path-${p.state.toLowerCase()}`} aria-current={p.state === 'CURRENT' ? 'step' : undefined}>
@@ -63,6 +64,7 @@ export function ProcessPath({ path }: { path: PathStep[] }) {
               </li>
             ))}
           </ol>
+          )}
         </section>
       ))}
     </div>

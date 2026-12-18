@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isHiddenPath } from '../lib/hiddenModules'
 import { useLang } from '../contexts/LangContext'
 import { useAuth } from '../contexts/AuthContext'
 import HelpTip from './HelpTip'
@@ -127,14 +128,14 @@ export default function CopilotResearchCard({ attachment: a }: { attachment: Cop
             </div>
           )}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
-            {r?.decisionAssessmentId
+            {isHiddenPath('/decision-evaluation') ? null : r?.decisionAssessmentId
               ? <a data-testid="research-de-link" href={`/decision-evaluation?assessment=${encodeURIComponent(r.decisionAssessmentId)}`} style={{ fontSize: 11.5, padding: '5px 11px', borderRadius: 8, background: 'var(--accent)', color: 'var(--navy)', fontWeight: 600, textDecoration: 'none' }}>↗ {t('copilot.research.open_de')}</a>
               : hasPermission('DecisionEvaluation.CreateAssessments') && (
                 <button type="button" onClick={send} disabled={sending} style={{ fontSize: 11.5, padding: '5px 11px', borderRadius: 8, cursor: sending ? 'default' : 'pointer', background: 'var(--accent)', color: 'var(--navy)', border: '1px solid var(--accent)', fontWeight: 600 }}>
                   {sending ? t('copilot.research.sending') : `⚖ ${t('copilot.research.send_de')}`}
                 </button>
               )}
-            <HelpTip text={t('copilot.research.send_de_help')} />
+            {!isHiddenPath('/decision-evaluation') && <HelpTip text={t('copilot.research.send_de_help')} />}
             {o.decision?.code !== 'REUSE_EXISTING' && hasPermission('Innovation.ManageOwnPosition') && !radarResult && !radar && (
               <button type="button" onClick={loadRadar} disabled={radarBusy} style={{ fontSize: 11.5, padding: '5px 11px', borderRadius: 8, cursor: 'pointer', background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)' }}>
                 📡 {t('copilot.research.radar')}

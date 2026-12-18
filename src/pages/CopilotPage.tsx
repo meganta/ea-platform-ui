@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo, ReactNode } from 'react'
+import { isHiddenPath } from '../lib/hiddenModules'
 import { useAuth } from '../contexts/AuthContext'
 import { useLang } from '../contexts/LangContext'
 import './CopilotPage.css'
@@ -72,8 +73,9 @@ function evidenceSourceUrl(item: EvidenceItem): string | null {
   // no deep-link parameter yet, so they open the module's own list.
   if (item.sourceType === 'TENANT_VIEW') return `/ea-views?viewId=${item.targetRef?.id || item.sourceId}`
   if (item.sourceType === 'SCENARIO') return `/ea-views?scenario=${item.targetRef?.id || item.sourceId}`
-  if (item.sourceType === 'GOVERNANCE_REVIEW' || item.sourceType === 'GOVERNANCE_FINDING' || item.sourceType === 'GOVERNANCE_DECISION') return '/governance'
-  if (item.sourceType.startsWith('ADM_')) return '/adm'
+  // Governance and ADM are taken out of ArchMind for now: their sources are not links.
+  if (item.sourceType === 'GOVERNANCE_REVIEW' || item.sourceType === 'GOVERNANCE_FINDING' || item.sourceType === 'GOVERNANCE_DECISION') return isHiddenPath('/governance') ? null : '/governance'
+  if (item.sourceType.startsWith('ADM_')) return isHiddenPath('/adm') ? null : '/adm'
   if (item.sourceType === 'EA_PLAN') return '/ea-planning'
   if (item.sourceType === 'STRATEGY_REFRESH') return `/strategy?refreshId=${encodeURIComponent(item.targetRef?.id || item.sourceId)}`
   return null

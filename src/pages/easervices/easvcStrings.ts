@@ -135,6 +135,7 @@ export const ES_TRANSLATIONS: Record<string, Entry> = {
   'es.history.CREATED': e('Request opened', 'فتح الطلب'),
   'es.history.IMPORTED': e('Recorded from the earlier tracker', 'سجل من المتابعة السابقة'),
   'es.history.RECORDED': e('Step recorded', 'خطوة مسجلة'),
+  'es.path.skipped_group': e('Not run in this request (for example a domain outside the cycle\'s scope)', 'لم يُنفذ في هذا الطلب (مثل مجال خارج نطاق الدورة)'),
   'es.history.recorded_badge': e('Before ArchMind', 'قبل ArchMind'),
   'es.history.with': e('With', 'بمشاركة'),
   'es.detail.imported': e('Recorded from {source}', 'مسجل من {source}'),

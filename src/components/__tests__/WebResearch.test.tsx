@@ -8,6 +8,12 @@ jest.mock('../HelpTip', () => () => <span>?</span>)
 let mockCanCreate = true
 jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ hasPermission: (c: string) => c === 'DecisionEvaluation.CreateAssessments' && mockCanCreate }) }))
 import DecisionPreparedBy from '../DecisionPreparedBy'
+let mockHidden = false;
+jest.mock('../../lib/hiddenModules', () => {
+  const actual = jest.requireActual('../../lib/hiddenModules');
+  return { ...actual, isHiddenPath: (p: string) => mockHidden && actual.isHiddenPath(p) };
+});
+
 
 const ok = (body: any) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
 
@@ -115,6 +121,18 @@ describe('Copilot research card', () => {
     fireEvent.click(screen.getByText(/copilot.research.send_de$/))
     await waitFor(() => expect(screen.getByTestId('research-de-link')).toHaveAttribute('href', '/decision-evaluation?assessment=de1'))
     expect(String(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![0])).toContain('/technology-research/r1/decision-assessment')
+  })
+
+  it('with Decision & Evaluation taken out, offers neither the send nor the link', async () => {
+    mockHidden = true
+    mockCanCreate = true
+    try {
+      global.fetch = jest.fn(() => ok({ ...DONE, decisionAssessmentId: 'da1' })) as any
+      render(<CopilotResearchCard attachment={{ ...att, status: 'COMPLETED' } as any} />)
+      await waitFor(() => expect(screen.getByText(/Use Vendor A/)).toBeInTheDocument())
+      expect(screen.queryByTestId('research-de-link')).not.toBeInTheDocument()
+      expect(screen.queryByText(/copilot.research.send_de/)).not.toBeInTheDocument()
+    } finally { mockHidden = false }
   })
 
   it('without permission offers no send; an already-sent research links directly', async () => {

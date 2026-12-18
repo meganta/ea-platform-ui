@@ -1,5 +1,11 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DashboardPage from '../DashboardPage';
+let mockHidden = false;
+jest.mock('../../lib/hiddenModules', () => {
+  const actual = jest.requireActual('../../lib/hiddenModules');
+  return { ...actual, isHiddenPath: (p: string) => mockHidden && actual.isHiddenPath(p) };
+});
+
 
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
@@ -127,6 +133,18 @@ describe('DashboardPage', () => {
     expect(screen.getByText(/dashboard\.delivery\.phase/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('NORA cycle'));
     expect(mockNavigate).toHaveBeenCalledWith('/adm');
+  });
+
+  it('with Governance and ADM taken out, fetches neither and shows no governance card', async () => {
+    mockHidden = true;
+    try {
+      render(<DashboardPage />);
+      await screen.findByText('dashboard.domains.title');
+      expect(fetched().some(u => u.includes('/governance/'))).toBe(false);
+      expect(fetched().some(u => u.includes('/adm/cycles'))).toBe(false);
+      expect(screen.queryByText('dashboard.gov.title')).not.toBeInTheDocument();
+      expect(screen.queryByText('dashboard.qa.review')).not.toBeInTheDocument();
+    } finally { mockHidden = false; }
   });
 
   it('fetches only the sources the user may see', async () => {
