@@ -59,7 +59,7 @@ it('retains permission filtering and Arabic menu labels and direction', () => {
 
 describe('modules taken out of ArchMind for now', () => {
   afterEach(() => { mockHidden = false; });
-  it('the menu shows no ADM, Governance, Financial Value, Decision & Evaluation, Glossary, savings report or governance settings', () => {
+  it('the menu shows no ADM, Governance, Financial Value, Decision & Evaluation, Glossary or governance settings; the savings report stays', () => {
     mockHidden = true;
     mockPerms = ['Repository.View', 'AIArchitect.Use', 'Reviews.View', 'DecisionEvaluation.ViewAssessments', 'FinancialValue.View', 'DesignReview.View', 'EaServices.View', 'Settings.Manage'];
     render(<Layout />);
@@ -67,8 +67,7 @@ describe('modules taken out of ArchMind for now', () => {
     for (const to of ['/adm', '/governance', '/financial-value', '/decision-evaluation', '/glossary']) expect(links()).not.toContain(to);
     expect(links()).toEqual(expect.arrayContaining(['/adm-cycles', '/repository']));
     fireEvent.click(screen.getByRole('button', { name: /rep.nav.group/ }));
-    expect(links()).not.toContain('/reports/savings');
-    expect(links()).toEqual(expect.arrayContaining(['/reports/compliance', '/reports/requests']));
+    expect(links()).toEqual(expect.arrayContaining(['/reports/savings', '/reports/compliance', '/reports/requests']));
     fireEvent.click(screen.getByRole('button', { name: /Settings/ }));
     expect(links()).not.toContain('/settings/governance');
   });

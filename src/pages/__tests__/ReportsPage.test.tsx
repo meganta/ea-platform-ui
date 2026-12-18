@@ -46,11 +46,14 @@ beforeEach(() => { mockPerms = ['FinancialValue.View', 'DesignReview.View', 'EaS
 
 describe('ReportsPage with Financial Value taken out', () => {
   afterEach(() => { mockHidden = false })
-  it('does not offer the savings report and opens on the next one', () => {
+  it('keeps the savings report; its rows are not links into Financial Value', async () => {
     mockHidden = true
-    mockPerms = ['FinancialValue.View', 'DesignReview.View', 'EaServices.View']
     render(<ReportsPage />)
-    expect(mockNav).toHaveBeenCalledWith('/reports/compliance', { replace: true })
+    expect(mockNav).toHaveBeenCalledWith('/reports/savings', { replace: true })
+    render(<ReportsPage report="savings" />)
+    await waitFor(() => expect(screen.getByTestId('rep-sav-table')).toBeInTheDocument())
+    const title = within(screen.getByTestId('rep-sav-table')).getByText('Reuse budgeting platform')
+    expect(title.closest('button')).toBeNull()
   })
 })
 
