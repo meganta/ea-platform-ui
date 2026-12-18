@@ -314,6 +314,27 @@ describe('EA Services strings', () => {
     expect(screen.queryByText('_import')).not.toBeInTheDocument()
   })
 
+  it('shows steps recorded from before ArchMind with who did each one and who took part', async () => {
+    mockParams = new URLSearchParams({ tab: 'queue', request: 'r1' })
+    api({
+      'GET /ea-services/me': () => ok(RIGHTS_ALL), 'GET /ea-services/catalogue': () => ok([service()]),
+      'GET /ea-services/assignees': () => ok([]),
+      'GET /ea-services/requests/r1': () => ok(detail({
+        status: 'DONE', statusCategory: 'DONE', actions: [], files: [],
+        history: [{
+          id: 'h1', kind: 'RECORDED', transitionCode: 'PSCOPE_REVIEW_O1', transition: { nameAr: 'لا توجد ملاحظات', nameEn: 'No comments' }, fromStatus: 'PSCOPE_REVIEW', toStatus: 'PSCOPE_COMMITTEE',
+          toStatusNameAr: '', toStatusNameEn: 'Present the charter to the committee', comment: null, values: {}, actor: { name: 'RAED ALSULAMAN', nameAr: null, email: '' }, createdAt: '2025-01-12T00:00:00Z',
+          recorded: true, performedBy: { name: 'RAED ALSULAMAN', roleEn: 'Head of Digital EA' }, participants: [{ name: 'Mohammed Rabee', roleEn: 'EA specialist' }],
+        }],
+      })),
+    })
+    render(<EaServicesPage />)
+    expect(await screen.findByText('es.history.recorded_badge')).toBeInTheDocument()
+    expect(screen.getByText(/RAED ALSULAMAN \(Head of Digital EA\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Mohammed Rabee \(EA specialist\)/)).toBeInTheDocument()
+    expect(screen.getByText('2025-01-12')).toBeInTheDocument()
+  })
+
   it('every static key the pages use has EN and Arabic', () => {
     const files = ['../EaServicesPage.tsx', '../easervices/Catalogue.tsx', '../easervices/RequestForm.tsx', '../easervices/RequestList.tsx', '../easervices/RequestDetail.tsx', '../easervices/Dashboard.tsx', '../easervices/SettingsPanel.tsx', '../easervices/shared.tsx', '../../components/Layout.tsx']
     const src = files.map(f => fs.readFileSync(path.resolve(__dirname, f), 'utf8')).join('\n')
