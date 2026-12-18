@@ -1,3 +1,4 @@
+import { ProcessPath } from './Procedures'
 import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import HelpTip from '../../components/HelpTip'
@@ -74,9 +75,11 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
 
       <section className="es-card">
         <h3>{t('es.detail.path')}</h3>
-        <ol className="es-path">
-          {r.path.map(p => <li key={p.code} className={`es-path-${p.state.toLowerCase()}`} aria-current={p.state === 'CURRENT' ? 'step' : undefined}>{isAR ? p.nameAr : p.nameEn}</li>)}
-        </ol>
+        {r.path.some(p => p.process) ? <ProcessPath path={r.path} /> : (
+          <ol className="es-path">
+            {r.path.map(p => <li key={p.code} className={`es-path-${p.state.toLowerCase()}`} aria-current={p.state === 'CURRENT' ? 'step' : undefined}>{isAR ? p.nameAr : p.nameEn}</li>)}
+          </ol>
+        )}
       </section>
 
       <section className="es-card">

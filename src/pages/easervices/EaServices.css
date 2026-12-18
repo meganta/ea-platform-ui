@@ -95,3 +95,11 @@
   .es-stats { grid-template-columns: 1fr 1fr; }
   .es-grid5 { grid-template-columns: 1fr; }
 }
+
+/* Documented procedures */
+.es-proc-flow { display: flex; flex-direction: column; gap: 10px; }
+.es-proc-group h4, .es-proc-group h5 { margin: 6px 0; }
+.es-proc-group .es-path li { display: flex; flex-direction: column; }
+.es-small { font-size: 12px; }
+.es-warn-text { color: var(--warning, #b45309); font-size: 12px; }
+.es-procedures { display: flex; flex-direction: column; gap: 12px; }

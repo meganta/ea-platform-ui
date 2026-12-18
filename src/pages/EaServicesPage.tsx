@@ -1,3 +1,4 @@
+import { ProceduresView } from './easervices/Procedures'
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLang } from '../contexts/LangContext'
@@ -11,7 +12,7 @@ import Dashboard from './easervices/Dashboard'
 import SettingsPanel from './easervices/SettingsPanel'
 import './easervices/EaServices.css'
 
-type Tab = 'catalogue' | 'mine' | 'queue' | 'dashboard' | 'settings'
+type Tab = 'catalogue' | 'procedures' | 'mine' | 'queue' | 'dashboard' | 'settings'
 
 /** EA Services: the EA department's service catalogue, requests and their workflows, service levels and settings. */
 export default function EaServicesPage() {
@@ -32,7 +33,7 @@ export default function EaServicesPage() {
 
   const go = (p: Record<string, string>) => setParams(p)
   const seesAll = !!rights && (rights.view || rights.process || rights.approve || rights.manage)
-  const tabs: Tab[] = ['catalogue', 'mine', ...(seesAll ? ['queue', 'dashboard'] as Tab[] : []), ...(rights?.manage ? ['settings'] as Tab[] : [])]
+  const tabs: Tab[] = ['catalogue', 'procedures', 'mine', ...(seesAll ? ['queue', 'dashboard'] as Tab[] : []), ...(rights?.manage ? ['settings'] as Tab[] : [])]
 
   return (
     <div className="es-page" dir={isAR ? 'rtl' : 'ltr'}>
@@ -54,6 +55,7 @@ export default function EaServicesPage() {
           </nav>
           {(!rights || !services) && !error && <p>{t('es.loading')}</p>}
           {rights && services && tab === 'catalogue' && <Catalogue services={services} rights={rights} onRequest={setRequesting} />}
+          {rights && tab === 'procedures' && <ProceduresView />}
           {rights && services && tab === 'mine' && <RequestList scope="mine" services={services} onOpen={id => go({ tab: 'mine', request: id })} />}
           {rights && services && tab === 'queue' && seesAll && <RequestList scope="all" services={services} onOpen={id => go({ tab: 'queue', request: id })} />}
           {rights && tab === 'dashboard' && seesAll && <Dashboard />}

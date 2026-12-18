@@ -5,6 +5,7 @@ import {
   CATEGORIES, EaService, INPUT_TYPES, PERFORMERS, SERVICE_TYPES, ServiceType, ServiceWorkflow, Settings, SyncInfo, WorkflowInput, WorkflowTransition, easvcApi, nm,
 } from './easvcApi'
 import { ErrorBox, fill } from './shared'
+import { ProcedureWorkflowsCard } from './Procedures'
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 const emptyWorkflow = (): ServiceWorkflow => ({
@@ -257,6 +258,7 @@ export default function SettingsPanel({ onChanged }: { onChanged: () => void }) 
           </div>
         )}
       </section>
+      <ProcedureWorkflowsCard onChanged={() => { load(); onChanged() }} />
       <JiraSettings />
     </div>
   )
