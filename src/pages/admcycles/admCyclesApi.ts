@@ -48,7 +48,7 @@ export const REF_STATUSES = ['ALIGNED', 'PARTIALLY_ALIGNED', 'DEVIATION', 'GAP',
 export interface StateRow {
   id: string; domain: string; componentIndex: number | null; component: string
   element: { architectureId: string; architectureName: string; stableKey: string; name: string; nameAr: string | null } | null
-  status: string | null; implementedBy: string[]; recorded: number | null; proposed: number | null; outcome: typeof STATE_OUTCOMES[number]; change: boolean
+  status: string | null; implementedBy: string[]; recorded: number | null; proposed: number | null; outcome: typeof STATE_OUTCOMES[number]; change: boolean; preselect?: boolean
 }
 export interface DomainState {
   domain: CycleDomain; architectures: ReferenceCheck['architectures']; health: ReferenceCheck['health']; notes: string[]
