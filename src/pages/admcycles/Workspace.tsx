@@ -17,6 +17,8 @@ export default function Workspace({ cycleId, rights, options, onBack }: { cycleI
   const { t } = useLang()
   const [cycle, setCycle] = useState<Cycle | null>(null)
   const [tab, setTab] = useState<WsTab>('overview')
+  const [focus, setFocus] = useState<Focus>({})
+  const go = useCallback((x: WsTab, f: Focus = {}) => { setFocus(f); setTab(x) }, [])
   const [err, setErr] = useState<unknown>(null)
   const [moving, setMoving] = useState(false)
   const reload = useCallback(() => admApi.get(cycleId).then(setCycle).catch(setErr), [cycleId])
@@ -29,7 +31,7 @@ export default function Workspace({ cycleId, rights, options, onBack }: { cycleI
     try { setCycle(await admApi.setStatus(cycle.id, s)) } catch (e) { setErr(e) } finally { setMoving(false) }
   }
   const save = async (section: string, value: unknown, domain?: string) => { await admApi.saveSection(cycle.id, section, value, domain); await reload() }
-  const props = { cycle, canEdit, save, t }
+  const props = { cycle, canEdit, save, t, go, focus }
   const tabs = WS_TABS.filter(x => tabInCycle(x, cycle.stages) || tabHasContent(x, cycle.content))
   const done = cycle.status === 'COMPLETED'
   const label = (s: CycleStatus) => (done && s === 'IN_PROGRESS' ? t('ac.move.reopen') : t(`ac.move.${s}`))
@@ -59,7 +61,7 @@ export default function Workspace({ cycleId, rights, options, onBack }: { cycleI
           const own = TAB_STAGES[x]
           const outside = !tabInCycle(x, cycle.stages)
           return (
-            <button key={x} type="button" role="tab" aria-selected={tab === x} className={`ac-tab ${tab === x ? 'ac-tab-active' : ''} ${outside ? 'ac-tab-outside' : ''}`} onClick={() => setTab(x)}
+            <button key={x} type="button" role="tab" aria-selected={tab === x} className={`ac-tab ${tab === x ? 'ac-tab-active' : ''} ${outside ? 'ac-tab-outside' : ''}`} onClick={() => go(x)}
               title={outside ? t('ac.not_in_cycle') : undefined}>
               {t(`ac.ws.${x}`)}
               {own && <span className="ac-tab-stage" aria-label={`${t('ac.f.stage')} ${own.join(', ')}`}>{own.join('·')}</span>}
@@ -69,7 +71,7 @@ export default function Workspace({ cycleId, rights, options, onBack }: { cycleI
       </nav>
       <p className="ac-muted">{t(`ac.ws_help.${tab}`)} <HelpTip text={t(`ac.ws_help.${tab}`)} /></p>
       {!tabInCycle(tab, cycle.stages) && <p className="ac-note">{t('ac.not_in_cycle_note')}</p>}
-      {tab === 'overview' && <OverviewTab {...props} rights={rights} options={options} onChanged={setCycle} onDeleted={onBack} onTab={setTab} />}
+      {tab === 'overview' && <OverviewTab {...props} rights={rights} options={options} onChanged={setCycle} onDeleted={onBack} />}
       {tab === 'charter' && <CharterTab {...props} />}
       {tab === 'domains' && <DomainsTab {...props} options={options} />}
       {tab === 'future' && <FutureTab {...props} />}
@@ -98,4 +100,6 @@ export function tabInCycle(tab: WsTab, stages: string[]): boolean {
   return !own || own.some(s => s === '1' || stages.includes(s))
 }
 const STATUS_ORDER = (s: CycleStatus) => ['DRAFT', 'CHARTER_APPROVED', 'IN_PROGRESS', 'COMPLETED'].indexOf(s)
-export type TabProps = { cycle: Cycle; canEdit: boolean; save: (section: string, value: unknown, domain?: string) => Promise<void>; t: (k: string) => string }
+/** Where a link from another tab points (a domain, an initiative by its position). */
+export type Focus = { domain?: string; initiative?: number }
+export type TabProps = { cycle: Cycle; canEdit: boolean; save: (section: string, value: unknown, domain?: string) => Promise<void>; t: (k: string) => string; go?: (tab: WsTab, focus?: Focus) => void; focus?: Focus }

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import { Charter, DECISIONS, DOMAINS, DomainContent, GAP_CATEGORIES, Options, Row, STAGES, admApi } from './admCyclesApi'
-import { Col, ErrorBox, LinesEditor, ReadField, RowsEditor, SectionCard, TextField } from './shared'
+import { Col, ErrorBox, LinesEditor, Ltr, ReadField, RowsEditor, SectionCard, TextField } from './shared'
+import { GapHeatmap } from './Charts'
+import { domainMaturity, matText } from './cyclesModel'
 import type { TabProps } from './Workspace'
 
 const MATURITY = ['', '0', '1', '2', '3', '4', '5']
@@ -79,14 +81,15 @@ function DomainEditor({ cycle, domain, canEdit, save, t, options }: TabProps & {
   const domainOpts = DOMAINS.filter(x => x !== domain).map(x => ({ value: x, label: t(`ac.domain.${x}`) }))
   return (
     <SectionCard title={t(`ac.domain.${domain}`)} help={t('ac.sec_help.domain')} canEdit={canEdit} t={t} onSave={() => save('domain', d, domain)}>
+      <DomainStrip d={d} t={t} />
       <TextField id={`dm-${domain}-purpose`} label={t('ac.f.purpose')} value={d.purpose} onChange={set('purpose')} disabled={!canEdit} rows={2} />
       <h4 className="ac-sub">{t('ac.sub.current')}</h4>
       {viewSelect('currentViewId')}
       <div className="ac-actions"><span className="ac-label">{t('ac.f.components')}</span>{canEdit && <button type="button" className="ac-btn" onClick={prefill}>{t('ac.prefill_components')}</button>}{note && <span role="status" className="ac-ok">{note}</span>}</div>
       <ErrorBox error={err} t={t} />
-      <RowsEditor id={`dm-${domain}-comp`} rows={d.components} t={t} disabled={!canEdit} onChange={v => set('components')(v as DomainContent['components'])}
+      {!canEdit ? <ComponentTable rows={d.components} t={t} /> : <RowsEditor id={`dm-${domain}-comp`} rows={d.components} t={t} disabled={!canEdit} onChange={v => set('components')(v as DomainContent['components'])}
         empty={{ name: '', description: '', maturity: null, target: null, notes: '' }}
-        cols={[{ key: 'name' }, { key: 'description', wide: true }, { key: 'maturity', type: 'select', options: mat, numeric: true }, { key: 'target', type: 'select', options: mat, numeric: true }, { key: 'notes' }]} />
+        cols={[{ key: 'name' }, { key: 'description', wide: true }, { key: 'maturity', type: 'select', options: mat, numeric: true }, { key: 'target', type: 'select', options: mat, numeric: true }, { key: 'notes' }]} />}
       <h4 className="ac-sub">{t('ac.f.observations')}</h4>
       <RowsEditor id={`dm-${domain}-obs`} rows={d.observations} t={t} disabled={!canEdit} onChange={v => set('observations')(v as DomainContent['observations'])} cols={[{ key: 'observation', wide: true }, { key: 'impact', wide: true }]} />
       <h4 className="ac-sub">{t('ac.f.recommendations')}</h4>
@@ -109,14 +112,63 @@ function DomainEditor({ cycle, domain, canEdit, save, t, options }: TabProps & {
 }
 
 export function DomainsTab(p: TabProps & { options: Options | null }) {
-  const [domain, setDomain] = useState<string>(p.cycle.domains[0] || '')
+  const [domain, setDomain] = useState<string>(p.focus?.domain && p.cycle.domains.includes(p.focus.domain as any) ? p.focus.domain : p.cycle.domains[0] || '')
+  const avg = domainMaturity(p.cycle.content, p.cycle.domains)
   return (
     <>
       <div className="ac-chips" role="group" aria-label={p.t('ac.f.domains')}>
-        {p.cycle.domains.map(d => <button key={d} type="button" aria-pressed={domain === d} className={`ac-chip-btn ${domain === d ? 'ac-chip-on' : ''}`} onClick={() => setDomain(d)}>{p.t(`ac.domain.${d}`)}</button>)}
+        {p.cycle.domains.map(d => {
+          const m = avg.find(x => x.domain === d)
+          return (
+            <button key={d} type="button" aria-pressed={domain === d} className={`ac-chip-btn ${domain === d ? 'ac-chip-on' : ''}`} onClick={() => setDomain(d)}>
+              {p.t(`ac.domain.${d}`)}{m && m.current !== null && <span className="ac-chip-mat"> <Ltr>{matText(m.current, m.target)}</Ltr></span>}
+            </button>
+          )
+        })}
       </div>
       {domain && <DomainEditor key={domain} {...p} domain={domain} />}
     </>
+  )
+}
+
+/** A domain at a glance: components, how many are assessed, average maturity now -> target, recommendation decisions. */
+function DomainStrip({ d, t }: { d: DomainContent; t: (k: string) => string }) {
+  const cur = d.components.map(c => c.maturity).filter((x): x is number => typeof x === 'number')
+  const tgt = d.components.map(c => c.target).filter((x): x is number => typeof x === 'number')
+  const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null)
+  const dec = (k: string) => d.recommendations.filter(r => r.decision === k).length
+  return (
+    <div className="stat-grid-4 ac-stats ac-strip">
+      <div className="ac-tile"><div className="ac-tile-n">{d.components.length}</div><div>{t('ac.dom.components')}</div><div className="ac-small">{cur.length} {t('ac.dom.assessed')}</div></div>
+      <div className="ac-tile"><div className="ac-tile-n"><Ltr>{matText(avg(cur), avg(tgt))}</Ltr></div><div>{t('ac.dom.avg_maturity')}</div></div>
+      <div className="ac-tile"><div className="ac-tile-n">{d.recommendations.length}</div><div>{t('ac.f.recommendations')}</div><div className="ac-small">{DECISIONS.map(k => `${t(`ac.decision.${k}`)} ${dec(k)}`).join(' · ')}</div></div>
+      <div className="ac-tile"><div className="ac-tile-n">{d.observations.length}</div><div>{t('ac.f.observations')}</div></div>
+    </div>
+  )
+}
+
+/** Components read as a table: current maturity bar with the target marked. */
+function ComponentTable({ rows, t }: { rows: DomainContent['components']; t: (k: string) => string }) {
+  if (!rows.length) return <p className="ac-muted">{t('ac.no_rows')}</p>
+  return (
+    <div className="ac-table-wrap"><table className="ac-table">
+      <thead><tr><th scope="col">{t('ac.f.component')}</th><th scope="col">{t('ac.dom.maturity_col')}</th><th scope="col">{t('ac.f.notes')}</th></tr></thead>
+      <tbody>{rows.map((c, i) => (
+        <tr key={i}>
+          <td><strong dir="auto">{c.name}</strong>{c.description && <div className="ac-muted ac-small" dir="auto">{c.description}</div>}</td>
+          <td className="ac-td-mat">
+            <span className="ac-mbar" role="img" aria-label={`${t('ac.f.maturity')} ${c.maturity ?? '—'}, ${t('ac.f.target')} ${c.target ?? '—'}`}>
+              {[1, 2, 3, 4].map(n => <i key={n} className="ac-mbar-tick" style={{ insetInlineStart: `${n * 20}%` }} />)}
+              {c.maturity !== null && <span className="ac-mbar-fill" style={{ width: `${(c.maturity / 5) * 100}%` }} />}
+              {c.target !== null && <span className="ac-mbar-target" style={{ insetInlineStart: `${(c.target / 5) * 100}%` }} />}
+            </span>
+            <span className="ac-small"> <Ltr>{matText(c.maturity, c.target)}</Ltr></span>
+            {c.maturity !== null && <div className="ac-muted ac-small">{t(`ac.maturity.${c.maturity}`)}</div>}
+          </td>
+          <td dir="auto">{c.notes}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
   )
 }
 
@@ -142,8 +194,51 @@ export function GapsTab(p: TabProps) {
   const domains = p.cycle.domains.map(d => ({ value: d, label: p.t(`ac.domain.${d}`) }))
   const cats = GAP_CATEGORIES.map(c => ({ value: c, label: p.t(`ac.gapcat.${c}`) }))
   const inits = [{ value: '', label: '—' }, ...p.cycle.content.initiatives.map(i => ({ value: i.name, label: i.name }))]
-  return <RowsSection p={p} section="gaps" title={p.t('ac.sec.gaps')} help={p.t('ac.sec_help.gaps')}
-    cols={[{ key: 'domain', type: 'select', options: domains }, { key: 'gap', type: 'textarea' }, { key: 'category', type: 'select', options: cats }, { key: 'solution', type: 'textarea' }, { key: 'impact', wide: true }, { key: 'initiative', type: 'select', options: inits }]} />
+  const gaps = p.cycle.content.gaps || []
+  return (
+    <>
+      {gaps.length > 0 && (
+        <section className="ac-card" aria-labelledby="gp-map">
+          <h3 id="gp-map" className="ac-card-title">{p.t('ac.ov.gapmap')}</h3>
+          <GapHeatmap gaps={gaps} domains={p.cycle.domains} t={p.t} />
+        </section>
+      )}
+      {p.canEdit ? (
+        <RowsSection p={p} section="gaps" title={p.t('ac.sec.gaps')} help={p.t('ac.sec_help.gaps')}
+          cols={[{ key: 'domain', type: 'select', options: domains }, { key: 'gap', type: 'textarea' }, { key: 'category', type: 'select', options: cats }, { key: 'solution', type: 'textarea' }, { key: 'impact', wide: true }, { key: 'initiative', type: 'select', options: inits }]} />
+      ) : <GapGroups p={p} gaps={gaps} />}
+    </>
+  )
+}
+
+/** Gaps grouped by how each closes, each with its domain and the initiative it feeds. */
+function GapGroups({ p, gaps }: { p: TabProps; gaps: Row[] }) {
+  if (!gaps.length) return <p className="ac-muted">{p.t('ac.no_rows')}</p>
+  const groups = [...GAP_CATEGORIES, ''].map(c => ({ c, rows: gaps.filter(g => (c ? g.category === c : !(GAP_CATEGORIES as readonly string[]).includes(g.category))) })).filter(g => g.rows.length)
+  const initIndex = (name: string) => p.cycle.content.initiatives.findIndex(i => i.name === name)
+  return (
+    <>
+      {groups.map(g => (
+        <section key={g.c || 'none'} className="ac-card" aria-label={g.c ? p.t(`ac.gapcat.${g.c}`) : p.t('ac.gap.uncategorised')}>
+          <h3 className="ac-card-title"><span className={`ac-key ac-cat-${g.c || 'NONE'}`} /> {g.c ? p.t(`ac.gapcat.${g.c}`) : p.t('ac.gap.uncategorised')} <span className="ac-badge">{g.rows.length}</span></h3>
+          <ul className="ac-gaps">
+            {g.rows.map((r, i) => {
+              const k = r.initiative ? initIndex(r.initiative) : -1
+              return (
+                <li key={i} className="ac-gap">
+                  <div className="ac-gap-head">{r.domain && <span className="ac-chip">{p.t(`ac.domain.${r.domain}`)}</span>}<span dir="auto" className="ac-gap-text">{r.gap}</span></div>
+                  {r.solution && <div className="ac-small" dir="auto"><span className="ac-label">{p.t('ac.f.solution')}: </span>{r.solution}</div>}
+                  {r.impact && <div className="ac-small ac-muted" dir="auto"><span className="ac-label">{p.t('ac.f.impact')}: </span>{r.impact}</div>}
+                  {r.initiative && <div className="ac-small"><span className="ac-label">{p.t('ac.f.initiative')}: </span>
+                    {k >= 0 && p.go ? <button type="button" className="ac-btn ac-btn-link ac-td-link" onClick={() => p.go!('initiatives', { initiative: k })}>{r.initiative}</button> : <span dir="auto">{r.initiative}</span>}</div>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
+  )
 }
 
 export function RequirementsTab(p: TabProps) {

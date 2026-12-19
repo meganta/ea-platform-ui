@@ -51,11 +51,21 @@ export interface Content {
 }
 export interface Check { code: string; text: string }
 export interface Priority { total: number | null; band: string | null; rank: number | null; mandatory: boolean; scored: number; rejected?: boolean }
+export interface DomainMaturity { domain: string; components: number; assessed: number; current: number | null; target: number | null }
+/** What the list knows of a cycle (backend cycle-facts.ts). */
+export interface CycleFacts {
+  start: string | null; end: string | null
+  initiatives: { total: number; approved: number; rejected: number; high: number; topScore: number | null }
+  gaps: { total: number; byCategory: Record<string, number>; byDomain: Record<string, number> }
+  maturity: DomainMaturity[]
+  deliverables: { issued: number; needed: number }
+}
 export interface CycleSummary {
   id: string; name: string; code: string; status: CycleStatus; domains: CycleDomain[]; stages: string[]
   strategicGoal: string; dtGoal: string; eaGoal: string; createdAt: string; deliverables: number; lastGenerated: string | null
+  completedAt?: string | null; facts?: CycleFacts
 }
-export interface Cycle extends Omit<CycleSummary, 'deliverables' | 'lastGenerated'> {
+export interface Cycle extends Omit<CycleSummary, 'deliverables' | 'lastGenerated' | 'facts'> {
   scenarioId: string | null; content: Content; charterApprovedAt: string | null; completedAt: string | null
   checks: { cycle: Check[]; charter: Check[] }; priority: Priority[]; canEdit: boolean
 }
