@@ -19,12 +19,50 @@ export function ErrorBox({ error, t }: { error: unknown; t: T }) {
   )
 }
 
+/** A recorded value shown as text (read-only screens never show disabled inputs). */
+export function ReadValue({ value }: { value: unknown }) {
+  const text = value === null || value === undefined ? '' : String(value).trim()
+  return text ? <div className="ac-read-value" dir="auto">{text}</div> : <div className="ac-read-value ac-read-empty">—</div>
+}
+export function ReadField({ label, value, wide }: { label: string; value: unknown; wide?: boolean }) {
+  return (
+    <div className={`ac-field ${wide ? 'ac-field-wide' : ''}`}>
+      <span className="ac-label">{label}</span>
+      <ReadValue value={value} />
+    </div>
+  )
+}
+/** A code or file name kept left-to-right inside Arabic text. */
+export const Ltr = ({ children, className }: { children: ReactNode; className?: string }) => <bdi dir="ltr" className={className}>{children}</bdi>
+
 export type Col = { key: string; type?: 'text' | 'textarea' | 'select' | 'number'; options?: Array<{ value: string; label: string }>; wide?: boolean; numeric?: boolean }
 
 /** Rows of fields (one card per row, fields wrap on narrow screens). */
 export function RowsEditor({ id, rows, cols, onChange, disabled, t, empty }: { id: string; rows: Array<Record<string, any>>; cols: Col[]; onChange: (rows: Array<Record<string, any>>) => void; disabled?: boolean; t: T; empty?: Record<string, any> }) {
   const set = (i: number, key: string, v: any) => onChange(rows.map((r, k) => (k === i ? { ...r, [key]: v } : r)))
   const blank = empty || Object.fromEntries(cols.map(c => [c.key, c.type === 'number' ? null : c.type === 'select' ? c.options?.[0]?.value ?? '' : '']))
+  if (disabled) {
+    const shown = (c: Col, v: unknown) => (c.type === 'select' ? c.options?.find(o => o.value === (v === null || v === undefined ? '' : String(v)))?.label ?? v : v)
+    const filled = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== ''
+    return (
+      <div className="ac-rows">
+        {!rows.length && <p className="ac-muted">{t('ac.no_rows')}</p>}
+        {rows.map((r, i) => (
+          <div key={i} className="ac-row ac-row-read">
+            <span className="ac-row-no">{i + 1}</span>
+            <dl className="ac-read-grid">
+              {cols.filter(c => filled(r[c.key])).map(c => (
+                <div key={c.key} className={`ac-read-item ${c.wide || c.type === 'textarea' ? 'ac-field-wide' : ''}`}>
+                  <dt className="ac-label">{t(`ac.f.${c.key}`)}</dt>
+                  <dd dir="auto">{String(shown(c, r[c.key]))}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="ac-rows">
       {!rows.length && <p className="ac-muted">{t('ac.no_rows')}</p>}
@@ -59,6 +97,12 @@ export function RowsEditor({ id, rows, cols, onChange, disabled, t, empty }: { i
 /** A list of short lines (one per line). */
 export function LinesEditor({ id, label, value, onChange, disabled, hint }: { id: string; label: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean; hint?: string }) {
   const [text, setText] = useState(value.join('\n'))
+  if (disabled) return (
+    <div className="ac-field ac-field-wide">
+      <span className="ac-label">{label}</span>
+      {value.length ? <ul className="ac-list" dir="auto">{value.map((x, i) => <li key={i}>{x}</li>)}</ul> : <ReadValue value="" />}
+    </div>
+  )
   return (
     <div className="ac-field ac-field-wide">
       <label htmlFor={id} className="ac-label">{label}</label>
@@ -70,6 +114,7 @@ export function LinesEditor({ id, label, value, onChange, disabled, hint }: { id
 }
 
 export function TextField({ id, label, value, onChange, disabled, rows = 4, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; disabled?: boolean; rows?: number; hint?: string }) {
+  if (disabled) return <ReadField label={label} value={value} wide />
   return (
     <div className="ac-field ac-field-wide">
       <label htmlFor={id} className="ac-label">{label}</label>

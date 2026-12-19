@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { COMPLEXITY, CRITERIA, INIT_DECISIONS, Initiative, MANDATORY, PRIORITIES, admApi } from './admCyclesApi'
-import { ErrorBox, LinesEditor, SectionCard, TextField } from './shared'
+import { ErrorBox, LinesEditor, ReadField, SectionCard, TextField } from './shared'
 import type { TabProps } from './Workspace'
 
 const blank = (n: number): Initiative => ({
@@ -53,12 +53,20 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
               {open === i && (
                 <div className="ac-init-body">
                   <div className="ac-row-fields">
-                    {(['code', 'name', 'sponsor', 'scope', 'start', 'end', 'costCapex', 'costOpex', 'existing', 'alignment'] as const).map(k => (
+                    {(['code', 'name', 'sponsor', 'scope', 'start', 'end', 'costCapex', 'costOpex', 'existing', 'alignment'] as const).map(k => !canEdit ? <ReadField key={k} label={t(`ac.f.${k}`)} value={x[k]} /> : (
                       <div key={k} className="ac-field">
                         <label htmlFor={`${id}-${k}`} className="ac-label">{t(`ac.f.${k}`)}</label>
                         <input id={`${id}-${k}`} className="ac-input" value={x[k]} disabled={!canEdit} placeholder={k === 'start' || k === 'end' ? '2026-H1' : undefined} onChange={e => set(i, { [k]: e.target.value })} />
                       </div>
                     ))}
+                    {!canEdit ? (
+                      <>
+                        <ReadField label={t('ac.f.complexity')} value={t(`ac.complexity.${x.complexity || 'none'}`)} />
+                        <ReadField label={t('ac.f.priority')} value={t(`ac.priority.${x.priority}`)} />
+                        <ReadField label={t('ac.f.decision')} value={t(`ac.decision.${x.decision || 'none'}`)} />
+                      </>
+                    ) : (
+                      <>
                     <div className="ac-field">
                       <label htmlFor={`${id}-cx`} className="ac-label">{t('ac.f.complexity')}</label>
                       <select id={`${id}-cx`} className="ac-input" value={x.complexity} disabled={!canEdit} onChange={e => set(i, { complexity: e.target.value })}>
@@ -79,6 +87,8 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
                       </select>
                       <div className="ac-hint">{t('ac.hint.decision')}</div>
                     </div>
+                      </>
+                    )}
                   </div>
                   {x.decision === 'REJECTED' && <TextField id={`${id}-decn`} label={t('ac.f.decisionNote')} value={x.decisionNote || ''} onChange={v => set(i, { decisionNote: v })} disabled={!canEdit} rows={2} />}
                   <TextField id={`${id}-desc`} label={t('ac.f.description')} value={x.description} onChange={v => set(i, { description: v })} disabled={!canEdit} rows={3} />
@@ -87,6 +97,16 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
                   <LinesEditor id={`${id}-sh`} label={t('ac.f.stakeholders')} value={x.stakeholders} onChange={v => set(i, { stakeholders: v })} disabled={!canEdit} />
                   <TextField id={`${id}-dep`} label={t('ac.f.dependencies')} value={x.dependencies} onChange={v => set(i, { dependencies: v })} disabled={!canEdit} rows={2} />
                   <TextField id={`${id}-ach`} label={t('ac.f.achieved')} hint={t('ac.hint.lines')} value={x.achieved} onChange={v => set(i, { achieved: v })} disabled={!canEdit} rows={2} />
+                  {!canEdit ? (
+                    <>
+                      <ReadField wide label={t('ac.mandatory_check')} value={MANDATORY.filter(m => x.mandatory?.[m]).map(m => t(`ac.mand.${m}`)).join(' · ') || t('ac.mand_none')} />
+                      <div className="ac-table-wrap"><table className="ac-table">
+                        <thead><tr><th scope="col">{t('ac.criterion')}</th><th scope="col">{t('ac.weight')}</th><th scope="col">{t('ac.score')}</th><th scope="col">{t('ac.f.reason')}</th></tr></thead>
+                        <tbody>{CRITERIA.map(c => { const sc = x.scores?.[c.key]; return <tr key={c.key}><td>{t(`ac.crit.${c.key}`)}</td><td>{c.weight}</td><td>{sc?.score ? `${sc.score} - ${t(`ac.scale.${sc.score}`)}` : '—'}</td><td dir="auto">{sc?.reason || ''}</td></tr> })}</tbody>
+                      </table></div>
+                    </>
+                  ) : (
+                    <>
                   <fieldset className="ac-fieldset">
                     <legend className="ac-label">{t('ac.mandatory_check')}</legend>
                     <div className="ac-checks">
@@ -112,6 +132,8 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
                       )
                     })}
                   </div>
+                    </>
+                  )}
                   {canEdit && <button type="button" className="ac-btn ac-btn-link" onClick={() => { setList(l => l.filter((_, k) => k !== i)); setOpen(null) }}>{t('ac.remove_initiative')}</button>}
                 </div>
               )}

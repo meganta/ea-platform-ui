@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import { Charter, DECISIONS, DOMAINS, DomainContent, GAP_CATEGORIES, Options, Row, STAGES, admApi } from './admCyclesApi'
-import { Col, ErrorBox, LinesEditor, RowsEditor, SectionCard, TextField } from './shared'
+import { Col, ErrorBox, LinesEditor, ReadField, RowsEditor, SectionCard, TextField } from './shared'
 import type { TabProps } from './Workspace'
 
 const MATURITY = ['', '0', '1', '2', '3', '4', '5']
@@ -65,7 +65,9 @@ function DomainEditor({ cycle, domain, canEdit, save, t, options }: TabProps & {
   }
   const mat = MATURITY.map(v => ({ value: v, label: v === '' ? t('ac.maturity.none') : `${v} - ${t(`ac.maturity.${v}`)}` }))
   const views = [{ value: '', label: t('ac.no_view') }, ...(options?.views || []).map(v => ({ value: v.id, label: (isAR && v.nameAr) || v.name }))]
-  const viewSelect = (key: 'currentViewId' | 'targetViewId') => (
+  const viewSelect = (key: 'currentViewId' | 'targetViewId') => !canEdit
+    ? <ReadField label={t(`ac.f.${key}`)} value={d[key] ? views.find(v => v.value === d[key])?.label || t('ac.view_not_found') : t('ac.no_view')} />
+    : (
     <div className="ac-field">
       <label htmlFor={`dm-${domain}-${key}`} className="ac-label">{t(`ac.f.${key}`)}</label>
       <select id={`dm-${domain}-${key}`} className="ac-input" value={d[key] || ''} disabled={!canEdit} onChange={e => set(key)(e.target.value || null)}>

@@ -3,6 +3,9 @@ import * as path from 'path'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AdmCyclesPage from '../AdmCyclesPage'
 import { AC_DYNAMIC_KEYS, AC_TRANSLATIONS } from '../admcycles/admCyclesStrings'
+import { deliverableCoverage, stageRows } from '../admcycles/Overview'
+import { currentAndHistory } from '../admcycles/CycleTabs'
+import { tabHasContent, tabInCycle } from '../admcycles/Workspace'
 
 let mockParams = new URLSearchParams()
 const mockSetParams = jest.fn((p: any) => { mockParams = new URLSearchParams(p) })
@@ -206,6 +209,100 @@ describe('AdmCyclesPage', () => {
     fireEvent.change(screen.getByLabelText('ac.tpl.upload EA roadmap update'), { target: { files: [new File(['x'], 'r.pptx')] } })
     expect(await screen.findByText(/r.pptx/)).toBeInTheDocument()
     expect(fetch.mock.calls.find(c => c[1]?.method === 'POST')![1].body).toBeInstanceOf(FormData)
+  })
+
+  it('shows a completed cycle read-only: reopen instead of start, text instead of inputs, stages outside the cycle hidden', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const done = cycle({ status: 'COMPLETED', completedAt: '2026-06-30T00:00:00Z', content: { ...cycle().content, charter: { ...charter, overview: 'Automate internal procedures' } } })
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(done), 'GET /adm-cycles/c1/deliverables': () => ok([]), 'GET /adm-cycles/c1/service-requests': () => ok([]),
+      'POST /adm-cycles/c1/status': () => ok({ ...done, status: 'IN_PROGRESS' }) })
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AdmCyclesPage />)
+    expect(await screen.findByText('ac.move.reopen')).toBeInTheDocument()
+    expect(screen.queryByText('ac.move.IN_PROGRESS')).not.toBeInTheDocument()
+    expect(screen.queryByText('ac.ov.edit')).not.toBeInTheDocument()
+    // stages 3, 5 and 7 are not in this cycle and hold nothing
+    expect(screen.queryByText('ac.ws.future')).not.toBeInTheDocument()
+    expect(screen.queryByText('ac.ws.gaps')).not.toBeInTheDocument()
+    expect(screen.getByText('ac.ws.initiatives')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.ws.charter'))
+    expect(await screen.findByText('Automate internal procedures')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('ac.save')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.ws.initiatives'))
+    expect((await screen.findAllByText('AIOps')).length).toBeGreaterThan(1)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.move.reopen'))
+    expect(confirm).toHaveBeenCalled()
+    await waitFor(() => expect(JSON.parse(fetch.mock.calls.find(c => c[0].endsWith('/status'))![1].body)).toEqual({ status: 'IN_PROGRESS' }))
+    confirm.mockRestore()
+  })
+
+  it('opens on a summary: tiles, stages, goal chain and the top initiative, with the card form behind Edit details', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const file = { id: 'f1', kind: 'CHARTER', domain: null, version: 1, fileName: 'charter.docx', size: 1, format: 'DOCX', generatedAt: '2026-01-10T00:00:00Z', generatedBy: null, origin: 'ORIGINAL', issuedAt: '2026-01-10T00:00:00Z', note: null }
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle()), 'GET /adm-cycles/c1/deliverables': () => ok([file]), 'GET /adm-cycles/c1/service-requests': () => ok([]),
+      'PUT /adm-cycles/c1': (init: any) => ok({ ...cycle(), ...JSON.parse(init.body) }) })
+    render(<AdmCyclesPage />)
+    expect(await screen.findByText('ac.ov.stages')).toBeInTheDocument()
+    expect(await screen.findByText('1/6')).toBeInTheDocument() // charter, domain (1 domain), gaps, roadmap, cycle document, completion report
+    expect(screen.getAllByText('ac.ov.state.OUTSIDE')).toHaveLength(4) // stages 3, 4, 5, 7
+    expect(screen.getByText('#1')).toBeInTheDocument()
+    expect(screen.getByText(/ac.priority.HIGH · 87\/100/)).toBeInTheDocument()
+    expect(screen.getByText('SO9')).toBeInTheDocument()
+    expect(screen.queryByLabelText('ac.f.name')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.ov.edit'))
+    fireEvent.change(screen.getByLabelText('ac.f.code'), { target: { value: '2026-02' } })
+    fireEvent.click(screen.getByText('ac.save'))
+    await waitFor(() => expect(fetch.mock.calls.some(c => c[1]?.method === 'PUT')).toBe(true))
+    expect(JSON.parse(fetch.mock.calls.find(c => c[1]?.method === 'PUT')![1].body)).toMatchObject({ code: '2026-02', domains: ['DATA'] })
+    await waitFor(() => expect(screen.queryByLabelText('ac.f.name')).not.toBeInTheDocument())
+  })
+
+  it('shows each deliverable\'s current version with the rest under history, and generating becomes a draft once an original exists', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const gen = { id: 'g1', kind: 'CHARTER', domain: null, version: 2, fileName: 'generated_v2.docx', size: 1, format: 'DOCX', generatedAt: '2026-12-16T09:30:00Z', generatedBy: 'HRDF Admin', origin: 'GENERATED', issuedAt: null, note: null }
+    const orig = { ...gen, id: 'o1', version: 1, fileName: 'Charter_issued.docx', origin: 'ORIGINAL', issuedAt: '2026-07-05T00:00:00Z', generatedBy: null, note: 'Approved by the committee' }
+    const dom = { ...orig, id: 'd1', kind: 'DOMAIN', domain: 'DATA', fileName: 'Data_Current_Target.pptx', format: 'PPTX' }
+    api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle()), 'GET /adm-cycles/c1/deliverables': () => ok([gen, orig, dom]) })
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.deliverables'))
+    const current = await screen.findByText('Charter_issued.docx')
+    expect(current.closest('.ac-current')).not.toBeNull()
+    expect(screen.getByText('generated_v2.docx').closest('details')).not.toBeNull()
+    expect(screen.getByText('ac.history (1)')).toBeInTheDocument()
+    expect(screen.getByText('Data_Current_Target.pptx').closest('.ac-domain-file')!.textContent).toMatch('ac.domain.DATA')
+    const charterCard = current.closest('section')!
+    expect(charterCard.textContent).toMatch('ac.generate_draft')
+    expect(screen.getAllByText('ac.generate').length).toBeGreaterThan(0) // deliverables with no original yet
+  })
+})
+
+describe('ADM cycles overview rules', () => {
+  const c = (over: any = {}) => ({ stages: ['2', '4', '6'], status: 'IN_PROGRESS', content: { charter: { ...charter, timeline: [{ stage: '2', start: '2026-01', end: '2026-03' }, { stage: '4', start: '2026-04', end: '2026-06' }] } }, ...over }) as any
+  it('places each stage: outside the cycle, done, current or upcoming', () => {
+    const r = stageRows(c(), '2026-05-10')
+    expect(r.map(x => x.state)).toEqual(['DONE', 'DONE', 'OUTSIDE', 'CURRENT', 'OUTSIDE', 'UPCOMING', 'OUTSIDE'])
+    expect(stageRows(c({ status: 'COMPLETED' })).filter(x => x.state === 'DONE')).toHaveLength(4)
+    expect(stageRows(c({ status: 'DRAFT' }))[0].state).toBe('CURRENT')
+  })
+  it('counts deliverables issued, one domain document per domain in scope', () => {
+    const f = (kind: string, domain: string | null) => ({ kind, domain }) as any
+    expect(deliverableCoverage({ domains: ['DATA', 'SECURITY'] } as any, [f('CHARTER', null), f('CHARTER', null), f('DOMAIN', 'DATA'), f('SUPPORTING', null)])).toEqual({ issued: 2, needed: 7 })
+  })
+  it('takes the latest original as the current version, else the latest generated one', () => {
+    const f = (id: string, origin: string, at: string, version = 1) => ({ id, origin, version, generatedAt: at, issuedAt: origin === 'ORIGINAL' ? at : null }) as any
+    expect(currentAndHistory([f('g', 'GENERATED', '2026-12-01'), f('o', 'ORIGINAL', '2026-06-01')]).current.id).toBe('o')
+    expect(currentAndHistory([f('g1', 'GENERATED', '2026-11-01'), f('g2', 'GENERATED', '2026-12-01', 2)]).current.id).toBe('g2')
+    expect(currentAndHistory([]).current).toBeNull()
+  })
+  it('shows a stage tab when the stage is in the cycle or holds content', () => {
+    const content = { ...cycle().content, trends: [{ axis: 'AI', finding: 'x', source: '' }] }
+    expect(tabInCycle('future', ['2'])).toBe(false)
+    expect(tabHasContent('future', content as any)).toBe(true)
+    expect(tabHasContent('gaps', content as any)).toBe(false)
+    expect(tabInCycle('charter', [])).toBe(true)
+    expect(tabInCycle('overview', [])).toBe(true)
   })
 })
 

@@ -1,60 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
-import { Cycle, DeliverableFile, DeliverableKind, IMPACT_ACTIONS, Impact, KINDS, LinkedRequest, Options, RecordedImpact, Rights, TemplateInfo, admApi } from './admCyclesApi'
-import { GoalField, ScopeChoice } from './CreateCycle'
-import { ErrorBox, SectionCard, day, when } from './shared'
+import { Cycle, DeliverableFile, DeliverableKind, IMPACT_ACTIONS, Impact, KINDS, LinkedRequest, Options, RecordedImpact, TemplateInfo, admApi } from './admCyclesApi'
+import { ErrorBox, ReadField, SectionCard, day, when } from './shared'
 import type { TabProps } from './Workspace'
 
-export function OverviewTab({ cycle, t, rights, options, onChanged, onDeleted }: TabProps & { rights: Rights | null; options: Options | null; onChanged: (c: Cycle) => void; onDeleted: () => void }) {
-  const [f, setF] = useState({ name: cycle.name, code: cycle.code, strategicGoal: cycle.strategicGoal, dtGoal: cycle.dtGoal, eaGoal: cycle.eaGoal })
-  const [domains, setDomains] = useState<string[]>(cycle.domains)
-  const [stages, setStages] = useState<string[]>(cycle.stages)
-  const [scenarioId, setScenarioId] = useState(cycle.scenarioId || '')
-  const [err, setErr] = useState<unknown>(null)
-  const edit = cycle.canEdit
-  const set = (k: keyof typeof f) => (v: string) => setF(x => ({ ...x, [k]: v }))
-  const del = async () => {
-    if (!window.confirm(t('ac.delete_confirm'))) return
-    try { await admApi.remove(cycle.id); onDeleted() } catch (e) { setErr(e) }
-  }
-  return (
-    <>
-      {cycle.checks.cycle.length > 0 && (
-        <div className="ac-warn" role="status"><strong>{t('ac.cycle_checks')}</strong><ul className="ac-list">{cycle.checks.cycle.map(x => <li key={x.code}>{t(`ac.problem.${x.code}`)}</li>)}</ul></div>
-      )}
-      <SectionCard title={t('ac.sec.card')} help={t('ac.sec_help.card')} canEdit={edit} t={t}
-        onSave={async () => onChanged(await admApi.update(cycle.id, { ...f, domains, stages, scenarioId: scenarioId || null }))}>
-        <GoalField id="ov-sg" label={t('ac.f.strategicGoal')} value={f.strategicGoal} onChange={set('strategicGoal')} suggestions={options?.goals.strategic || []} disabled={!edit} />
-        <GoalField id="ov-dg" label={t('ac.f.dtGoal')} value={f.dtGoal} onChange={set('dtGoal')} suggestions={options?.goals.dt || []} disabled={!edit} />
-        <GoalField id="ov-eg" label={t('ac.f.eaGoal')} value={f.eaGoal} onChange={set('eaGoal')} suggestions={options?.goals.ea || []} disabled={!edit} />
-        <div className="ac-field ac-field-wide">
-          <label htmlFor="ov-name" className="ac-label">{t('ac.f.name')}</label>
-          <div className="ac-hint">{t('ac.f.name_help')}</div>
-          <input id="ov-name" className="ac-input" value={f.name} disabled={!edit} onChange={e => set('name')(e.target.value)} />
-        </div>
-        <div className="ac-field">
-          <label htmlFor="ov-code" className="ac-label">{t('ac.f.code')}</label>
-          <input id="ov-code" className="ac-input" value={f.code} disabled={!edit} onChange={e => set('code')(e.target.value)} />
-        </div>
-        <ScopeChoice domains={domains} stages={stages} onDomains={setDomains} onStages={setStages} disabled={!edit} />
-        <div className="ac-field ac-field-wide">
-          <label htmlFor="ov-scn" className="ac-label">{t('ac.f.scenarioId')}</label>
-          <div className="ac-hint">{t('ac.hint.scenario')}</div>
-          <select id="ov-scn" className="ac-input" value={scenarioId} disabled={!edit} onChange={e => setScenarioId(e.target.value)}>
-            <option value="">{t('ac.no_scenario')}</option>
-            {options?.scenarios.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </div>
-      </SectionCard>
-      <ServiceRequestsCard cycle={cycle} t={t} />
-      <ErrorBox error={err} t={t} />
-      {rights?.canDelete && <div className="ac-actions"><button type="button" className="ac-btn ac-btn-danger" onClick={del}>{t('ac.delete')}</button></div>}
-    </>
-  )
-}
-
 /** EA Services requests that ran or tracked the cycle; linking is allowed on a completed cycle (it changes no content). */
-export function ServiceRequestsCard({ cycle, t }: { cycle: Cycle; t: (k: string) => string }) {
+export function ServiceRequestsCard({ cycle, t, onCount }: { cycle: Cycle; t: (k: string) => string; onCount?: (n: number) => void }) {
   const { isAR } = useLang()
   const [rows, setRows] = useState<LinkedRequest[]>([])
   const [q, setQ] = useState('')
@@ -62,6 +13,7 @@ export function ServiceRequestsCard({ cycle, t }: { cycle: Cycle; t: (k: string)
   const [err, setErr] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { admApi.serviceRequests(cycle.id).then(r => setRows(Array.isArray(r) ? r : [])).catch(setErr) }, [cycle.id])
+  useEffect(() => { onCount?.(rows.length) }, [rows, onCount])
   useEffect(() => {
     if (q.trim().length < 2) { setFound([]); return }
     const h = setTimeout(() => { admApi.serviceRequestCandidates(cycle.id, q).then(setFound).catch(() => setFound([])) }, 300)
@@ -144,6 +96,7 @@ function RecordedImpactCard({ cycle, canEdit, save, t, initial, onSaved }: TabPr
         <div key={r.assetId} className="ac-row">
           <div className="ac-row-fields">
             <div className="ac-field"><span className="ac-label">{r.type} · {r.domain}</span><strong>{r.name}</strong></div>
+            {!canEdit ? <><ReadField label={t('ac.f.action')} value={t(`ac.action.${r.action}`)} /><ReadField wide label={t('ac.file_note')} value={r.note} /></> : <>
             <div className="ac-field">
               <label htmlFor={`ri-${i}-a`} className="ac-label">{t('ac.f.action')}</label>
               <select id={`ri-${i}-a`} className="ac-input" value={r.action} disabled={!canEdit} onChange={e => set(i, { action: e.target.value })}>
@@ -154,6 +107,7 @@ function RecordedImpactCard({ cycle, canEdit, save, t, initial, onSaved }: TabPr
               <label htmlFor={`ri-${i}-n`} className="ac-label">{t('ac.file_note')}</label>
               <input id={`ri-${i}-n`} className="ac-input" value={r.note} disabled={!canEdit} onChange={e => set(i, { note: e.target.value })} />
             </div>
+            </>}
           </div>
           {canEdit && <button type="button" className="ac-btn ac-btn-link" onClick={() => setRows(x => x.filter((_, k) => k !== i))}>{t('ac.remove')}</button>}
         </div>
@@ -197,18 +151,39 @@ export function ImpactTab(props: TabProps & { options: Options | null }) {
   )
 }
 
-function FileList({ files, cycleId, t, onError }: { files: DeliverableFile[]; cycleId: string; t: (k: string) => string; onError: (e: unknown) => void }) {
-  if (!files.length) return <p className="ac-muted ac-small">{t('ac.no_versions')}</p>
+const fileDate = (f: DeliverableFile) => (f.origin === 'ORIGINAL' ? f.issuedAt || f.generatedAt : f.generatedAt) || ''
+/** The version that counts: the latest file the organization issued, else the latest generated one; the rest is history. */
+export function currentAndHistory(files: DeliverableFile[]) {
+  const sorted = [...files].sort((a, b) => fileDate(b).localeCompare(fileDate(a)) || b.version - a.version)
+  const current = sorted.find(f => f.origin === 'ORIGINAL') || sorted[0] || null
+  return { current, history: sorted.filter(f => f !== current) }
+}
+
+function FileLine({ f, cycleId, t, onError, showVersion = true }: { f: DeliverableFile; cycleId: string; t: (k: string) => string; onError: (e: unknown) => void; showVersion?: boolean }) {
   return (
-    <ul className="ac-files">
-      {files.map(f => (
-        <li key={f.id}>
-          <button type="button" className="ac-btn ac-btn-link" onClick={() => admApi.download(cycleId, f).catch(onError)}>{f.fileName}</button>
-          {f.origin === 'ORIGINAL' && <span className="ac-badge">{t('ac.original')}</span>}
-          <span className="ac-muted ac-small"> {f.kind === 'SUPPORTING' ? '' : `v${f.version}`}{f.domain ? ` · ${t(`ac.domain.${f.domain}`)}` : ''} · {f.origin === 'ORIGINAL' ? `${t('ac.issued')} ${day(f.issuedAt)}` : when(f.generatedAt)}{f.generatedBy && f.origin !== 'ORIGINAL' ? ` · ${f.generatedBy}` : ''}{f.note ? ` · ${f.note}` : ''}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <button type="button" className="ac-btn ac-btn-link ac-fname" title={f.fileName} onClick={() => admApi.download(cycleId, f).catch(onError)}><bdi dir="ltr">{f.fileName}</bdi></button>
+      <span className={`ac-badge ${f.origin === 'ORIGINAL' ? 'ac-badge-original' : ''}`}>{f.origin === 'ORIGINAL' ? t('ac.original') : t('ac.generated')}</span>
+      <span className="ac-muted ac-small"> {showVersion && f.kind !== 'SUPPORTING' ? `v${f.version} · ` : ''}{f.origin === 'ORIGINAL' ? `${t('ac.issued')} ${day(f.issuedAt)}` : when(f.generatedAt)}{f.generatedBy && f.origin !== 'ORIGINAL' ? ` · ${f.generatedBy}` : ''}</span>
+      {f.note && <div className="ac-file-note" dir="auto" title={f.note}>{f.note}</div>}
+    </>
+  )
+}
+
+/** The current version of one deliverable with its earlier versions folded away. */
+function Versions({ files, cycleId, t, onError }: { files: DeliverableFile[]; cycleId: string; t: (k: string) => string; onError: (e: unknown) => void }) {
+  const { current, history } = currentAndHistory(files)
+  if (!current) return <p className="ac-muted ac-small">{t('ac.no_versions')}</p>
+  return (
+    <>
+      <div className="ac-current"><div className="ac-label">{t('ac.current_version')}</div><FileLine f={current} cycleId={cycleId} t={t} onError={onError} /></div>
+      {history.length > 0 && (
+        <details className="ac-history">
+          <summary>{t('ac.history')} ({history.length})</summary>
+          <ul className="ac-files">{history.map(f => <li key={f.id}><FileLine f={f} cycleId={cycleId} t={t} onError={onError} /></li>)}</ul>
+        </details>
+      )}
+    </>
   )
 }
 
@@ -243,45 +218,72 @@ export function DeliverablesTab({ cycle, t, canGenerate }: TabProps & { canGener
   const { isAR } = useLang()
   const [templates, setTemplates] = useState<TemplateInfo[]>([])
   const [files, setFiles] = useState<DeliverableFile[] | null>(null)
-  const [domain, setDomain] = useState<string>(cycle.domains[0] || '')
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
   useEffect(() => {
     admApi.templates().then(setTemplates).catch(setErr)
     admApi.deliverables(cycle.id).then(setFiles).catch(setErr)
   }, [cycle.id])
-  const generate = async (kind: DeliverableKind) => {
-    setBusy(kind); setErr(null)
-    try { const f = await admApi.generate(cycle.id, kind, kind === 'DOMAIN' ? domain : undefined); setFiles(x => [f, ...(x || [])]); await admApi.download(cycle.id, f) } catch (e) { setErr(e) } finally { setBusy(null) }
+  const generate = async (kind: DeliverableKind, domain?: string) => {
+    const key = `${kind}:${domain || ''}`
+    setBusy(key); setErr(null)
+    try { const f = await admApi.generate(cycle.id, kind, domain); setFiles(x => [f, ...(x || [])]); await admApi.download(cycle.id, f) } catch (e) { setErr(e) } finally { setBusy(null) }
   }
   const added = (f: DeliverableFile) => setFiles(x => [f, ...(x || [])])
-  const supporting = (files || []).filter(f => f.kind === 'SUPPORTING')
+  const all = files || []
+  const supporting = all.filter(f => f.kind === 'SUPPORTING').sort((a, b) => fileDate(b).localeCompare(fileDate(a)))
+  // Once the organization's own file is there (or the cycle is closed), generating is a draft from the template, not the main action.
+  const genButton = (kind: DeliverableKind, mine: DeliverableFile[], tpl: TemplateInfo | undefined, domain?: string) => {
+    const draft = cycle.status === 'COMPLETED' || mine.some(f => f.origin === 'ORIGINAL')
+    const key = `${kind}:${domain || ''}`
+    return (
+      <button type="button" className={`ac-btn ${draft ? '' : 'ac-btn-primary'}`} disabled={!tpl?.template || busy !== null} onClick={() => generate(kind, domain)}>
+        {busy === key ? t('ac.generating') : draft ? t('ac.generate_draft') : t('ac.generate')}
+      </button>
+    )
+  }
   return (
     <>
       <ErrorBox error={err} t={t} />
+      {!files && <p>{t('ac.loading')}</p>}
       <div className="ac-grid">
         {KINDS.map(k => {
           const tpl = templates.find(x => x.kind === k)
-          const mine = (files || []).filter(f => f.kind === k)
+          const mine = all.filter(f => f.kind === k)
+          const title = tpl ? (isAR ? tpl.nameAr : tpl.nameEn) : t(`ac.kind.${k}`)
+          const head = (
+            <>
+              <h3 className="ac-card-title">{title}</h3>
+              <div className="ac-muted ac-small">{t('ac.tpl.stage')} {tpl?.stage || ''} · {tpl?.format === 'PPTX' ? 'PowerPoint' : 'Word'}</div>
+              {canGenerate && !tpl?.template && <p className="ac-warn-text ac-small">{t('ac.tpl.none_generate')}</p>}
+            </>
+          )
+          if (k === 'DOMAIN') return (
+            <section key={k} className="ac-card ac-card-wide">
+              {head}
+              <ul className="ac-domain-files">
+                {cycle.domains.map(d => {
+                  const own = mine.filter(f => f.domain === d)
+                  return (
+                    <li key={d} className="ac-domain-file">
+                      <div className="ac-domain-name">{t(`ac.domain.${d}`)}</div>
+                      <div className="ac-domain-versions"><Versions files={own} cycleId={cycle.id} t={t} onError={setErr} /></div>
+                      {canGenerate && <div className="ac-domain-act">{genButton(k, own, tpl, d)}</div>}
+                    </li>
+                  )
+                })}
+              </ul>
+              {mine.some(f => !f.domain || !cycle.domains.includes(f.domain as any)) && (
+                <Versions files={mine.filter(f => !f.domain || !cycle.domains.includes(f.domain as any))} cycleId={cycle.id} t={t} onError={setErr} />
+              )}
+              {canGenerate && <AddOriginal cycle={cycle} kind={k} t={t} onAdded={added} onError={setErr} />}
+            </section>
+          )
           return (
             <section key={k} className="ac-card">
-              <h3 className="ac-card-title">{tpl ? (isAR ? tpl.nameAr : tpl.nameEn) : t(`ac.kind.${k}`)}</h3>
-              <div className="ac-muted ac-small">{t('ac.tpl.stage')} {tpl?.stage || ''} · {tpl?.format === 'PPTX' ? 'PowerPoint' : 'Word'}</div>
-              {!tpl?.template && <p className="ac-warn-text ac-small">{t('ac.tpl.none_generate')}</p>}
-              {canGenerate && (
-                <div className="ac-actions">
-                  {k === 'DOMAIN' && (
-                    <>
-                      <label htmlFor="dl-domain" className="ac-label">{t('ac.f.domain')}</label>
-                      <select id="dl-domain" className="ac-input ac-input-inline" value={domain} onChange={e => setDomain(e.target.value)}>
-                        {cycle.domains.map(d => <option key={d} value={d}>{t(`ac.domain.${d}`)}</option>)}
-                      </select>
-                    </>
-                  )}
-                  <button type="button" className="ac-btn ac-btn-primary" disabled={!tpl?.template || busy !== null} onClick={() => generate(k)}>{busy === k ? t('ac.generating') : t('ac.generate')}</button>
-                </div>
-              )}
-              <FileList files={mine} cycleId={cycle.id} t={t} onError={setErr} />
+              {head}
+              <Versions files={mine} cycleId={cycle.id} t={t} onError={setErr} />
+              {canGenerate && <div className="ac-actions">{genButton(k, mine, tpl)}</div>}
               {canGenerate && <AddOriginal cycle={cycle} kind={k} t={t} onAdded={added} onError={setErr} />}
             </section>
           )
@@ -289,7 +291,9 @@ export function DeliverablesTab({ cycle, t, canGenerate }: TabProps & { canGener
         <section className="ac-card">
           <h3 className="ac-card-title">{t('ac.kind.SUPPORTING')}</h3>
           <div className="ac-muted ac-small">{t('ac.supporting_help')}</div>
-          <FileList files={supporting} cycleId={cycle.id} t={t} onError={setErr} />
+          {!supporting.length ? <p className="ac-muted ac-small">{t('ac.no_versions')}</p> : (
+            <ul className="ac-files">{supporting.map(f => <li key={f.id}><FileLine f={f} cycleId={cycle.id} t={t} onError={setErr} showVersion={false} /></li>)}</ul>
+          )}
           {canGenerate && <AddOriginal cycle={cycle} kind="SUPPORTING" t={t} onAdded={added} onError={setErr} />}
         </section>
       </div>
