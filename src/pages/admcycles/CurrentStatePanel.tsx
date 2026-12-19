@@ -32,7 +32,7 @@ export function CurrentStatePanel({ cycle, domain, state, loading, error, onChec
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const [done, setDone] = useState<number | null>(null)
-  useEffect(() => { setChosen(new Set((d?.rows || []).filter(r => r.change).map(r => r.id))); setDone(null) }, [d])
+  useEffect(() => { setChosen(new Set((d?.rows || []).filter(r => r.change && r.preselect !== false).map(r => r.id))); setDone(null) }, [d])
   const rows = useMemo(() => (d?.rows || []).filter(r => all || r.change || r.outcome === 'UNVERIFIED' || r.outcome === 'UNRATED_IMPLEMENTED'), [d, all])
   const toggle = (id: string) => setChosen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
   const apply = async () => {

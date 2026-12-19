@@ -349,7 +349,7 @@ describe('AdmCyclesPage', () => {
     const row = (id: string, over: any) => ({ id, domain: 'DATA', componentIndex: 0, component: 'Storage', element: { architectureId: 'ra', architectureName: 'Data RA', stableKey: 'k', name: 'Storage', nameAr: null }, status: 'GAP', implementedBy: [], recorded: 3, proposed: 0, outcome: 'LOWERED', change: true, ...over })
     const state = { cycleId: 'c1', status: 'IN_PROGRESS', checkedAt: '2026-12-19T10:00:00Z', domains: [{ domain: 'DATA', architectures: [{ id: 'ra', name: 'Data RA', version: '1.0' }], health: { level: 4, label: 'Managed', score: 71, completeness: 70.9, referenceCoverage: null }, notes: [],
       counts: { elements: 3, implemented: 1, notImplemented: 1, unverified: 1, notApplicable: 0 }, contradictions: 1, changes: 2, lastCheck: null,
-      rows: [row('DATA|c0', {}), row('DATA|eKey', { componentIndex: null, component: 'Data Lake', status: 'ALIGNED', implementedBy: ['Hadoop'], recorded: null, proposed: null, outcome: 'ADDED' })] }] }
+      rows: [row('DATA|c0', {}), row('DATA|eKey', { componentIndex: null, component: 'Data Lake', status: 'ALIGNED', implementedBy: ['Hadoop'], recorded: null, proposed: null, outcome: 'ADDED', preselect: false })] }] }
     const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle({ status: 'IN_PROGRESS' })), 'GET /adm-cycles/c1/current-state': () => ok(state),
       'POST /adm-cycles/c1/current-state/apply': () => ok({ applied: 1, check: state }) })
     jest.spyOn(window, 'confirm').mockReturnValue(true)
@@ -361,7 +361,8 @@ describe('AdmCyclesPage', () => {
     expect(screen.getByText('3 → 0')).toBeInTheDocument()
     expect(screen.getByText('Hadoop')).toBeInTheDocument()
     expect(fetch.mock.calls.filter(c => c[1]?.method === 'POST' || c[1]?.method === 'PUT')).toHaveLength(0) // checking writes nothing
-    fireEvent.click(screen.getByLabelText('ac.cs.col.apply Data Lake'))
+    expect(screen.getByLabelText('ac.cs.col.apply Data Lake')).not.toBeChecked() // nothing implements it yet: offered, not preselected
+    await waitFor(() => expect(screen.getByLabelText('ac.cs.col.apply Storage')).toBeChecked())
     fireEvent.click(screen.getByText('ac.cs.apply'))
     await waitFor(() => expect(fetch.mock.calls.some(c => c[0].endsWith('/current-state/apply'))).toBe(true))
     expect(JSON.parse(fetch.mock.calls.find(c => c[0].endsWith('/current-state/apply'))![1].body)).toEqual({ rows: ['DATA|c0'] })
