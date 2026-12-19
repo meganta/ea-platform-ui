@@ -343,6 +343,41 @@ describe('AdmCyclesPage', () => {
     fireEvent.click(screen.getByText('AIOps'))
     expect(await screen.findByText('ac.init.ranked')).toBeInTheDocument()
   })
+
+  it('checks a domain against ArchMind (read-only) and applies only the chosen changes to the cycle', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const row = (id: string, over: any) => ({ id, domain: 'DATA', componentIndex: 0, component: 'Storage', element: { architectureId: 'ra', architectureName: 'Data RA', stableKey: 'k', name: 'Storage', nameAr: null }, status: 'GAP', implementedBy: [], recorded: 3, proposed: 0, outcome: 'LOWERED', change: true, ...over })
+    const state = { cycleId: 'c1', status: 'IN_PROGRESS', checkedAt: '2026-12-19T10:00:00Z', domains: [{ domain: 'DATA', architectures: [{ id: 'ra', name: 'Data RA', version: '1.0' }], health: { level: 4, label: 'Managed', score: 71, completeness: 70.9, referenceCoverage: null }, notes: [],
+      counts: { elements: 3, implemented: 1, notImplemented: 1, unverified: 1, notApplicable: 0 }, contradictions: 1, changes: 2, lastCheck: null,
+      rows: [row('DATA|c0', {}), row('DATA|eKey', { componentIndex: null, component: 'Data Lake', status: 'ALIGNED', implementedBy: ['Hadoop'], recorded: null, proposed: null, outcome: 'ADDED' })] }] }
+    const fetch = api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle({ status: 'IN_PROGRESS' })), 'GET /adm-cycles/c1/current-state': () => ok(state),
+      'POST /adm-cycles/c1/current-state/apply': () => ok({ applied: 1, check: state }) })
+    jest.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.domains'))
+    expect(await screen.findByText('ac.cs.read_only')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.cs.check'))
+    expect(await screen.findByText('ac.cs.outcome.LOWERED')).toBeInTheDocument()
+    expect(screen.getByText('3 → 0')).toBeInTheDocument()
+    expect(screen.getByText('Hadoop')).toBeInTheDocument()
+    expect(fetch.mock.calls.filter(c => c[1]?.method === 'POST' || c[1]?.method === 'PUT')).toHaveLength(0) // checking writes nothing
+    fireEvent.click(screen.getByLabelText('ac.cs.col.apply Data Lake'))
+    fireEvent.click(screen.getByText('ac.cs.apply'))
+    await waitFor(() => expect(fetch.mock.calls.some(c => c[0].endsWith('/current-state/apply'))).toBe(true))
+    expect(JSON.parse(fetch.mock.calls.find(c => c[0].endsWith('/current-state/apply'))![1].body)).toEqual({ rows: ['DATA|c0'] })
+    expect(await screen.findByText('ac.cs.applied')).toBeInTheDocument()
+  })
+
+  it('shows the check of a completed cycle without apply controls when the reader is not an administrator', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const state = { cycleId: 'c1', status: 'COMPLETED', checkedAt: '2026-12-19T10:00:00Z', domains: [{ domain: 'DATA', architectures: [], health: null, notes: [], counts: { elements: 0, implemented: 0, notImplemented: 0, unverified: 0, notApplicable: 0 }, contradictions: 0, changes: 0, rows: [], lastCheck: null }] }
+    api({ ...base, 'GET /adm-cycles/c1': () => ok(cycle({ status: 'COMPLETED' })), 'GET /adm-cycles/c1/current-state': () => ok(state), 'GET /adm-cycles/c1/deliverables': () => ok([]), 'GET /adm-cycles/c1/service-requests': () => ok([]) })
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.domains'))
+    fireEvent.click(await screen.findByText('ac.cs.check'))
+    expect(await screen.findByText('ac.cs.no_reference')).toBeInTheDocument()
+    expect(screen.queryByText('ac.cs.apply')).not.toBeInTheDocument()
+  })
 })
 
 describe('ADM cycles list and chart rules', () => {

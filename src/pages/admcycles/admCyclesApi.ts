@@ -34,7 +34,27 @@ export interface DomainContent {
   principles: Array<{ title: string; statement: string }>; futureDirections: string[]; targetDesign: string
   addedComponents: Array<{ name: string; reason: string }>; crossDomain: Array<{ domain: string; linkage: string }>
   currentViewId: string | null; targetViewId: string | null
+  referenceCheck?: ReferenceCheck | null
 }
+export interface ReferenceCheck {
+  checkedAt: string; architectures: Array<{ id: string; name: string; version: string | null }>
+  counts: { elements: number; implemented: number; notImplemented: number; unverified: number; notApplicable: number }
+  health: { level: number | null; label: string | null; score: number | null; completeness: number | null; referenceCoverage: string | null } | null
+  contradictions: number; applied: number
+  rows: Array<{ component: string; status: string | null; implementedBy: string; maturity: number | null; outcome: string }>
+}
+export const STATE_OUTCOMES = ['CONSISTENT', 'RAISED', 'LOWERED', 'SET', 'UNRATED_IMPLEMENTED', 'UNVERIFIED', 'NOT_APPLICABLE', 'NOT_IN_REFERENCE', 'ADDED'] as const
+export const REF_STATUSES = ['ALIGNED', 'PARTIALLY_ALIGNED', 'DEVIATION', 'GAP', 'NOT_ASSESSED', 'INSUFFICIENT_DATA', 'NOT_APPLICABLE', 'APPROVED_EXCEPTION'] as const
+export interface StateRow {
+  id: string; domain: string; componentIndex: number | null; component: string
+  element: { architectureId: string; architectureName: string; stableKey: string; name: string; nameAr: string | null } | null
+  status: string | null; implementedBy: string[]; recorded: number | null; proposed: number | null; outcome: typeof STATE_OUTCOMES[number]; change: boolean
+}
+export interface DomainState {
+  domain: CycleDomain; architectures: ReferenceCheck['architectures']; health: ReferenceCheck['health']; notes: string[]
+  counts: ReferenceCheck['counts']; rows: StateRow[]; contradictions: number; changes: number; lastCheck: ReferenceCheck | null
+}
+export interface CurrentState { cycleId: string; status: CycleStatus; checkedAt: string; domains: DomainState[] }
 export interface Initiative {
   code: string; name: string; sponsor: string; description: string; scope: string; priority: string; start: string; end: string
   alignment: string; existing: string; outcomes: string; steps: string[]; stakeholders: string[]; dependencies: string; achieved: string
@@ -166,5 +186,7 @@ export const admApi = {
     fd.append('file', file)
     return call<DeliverableFile>(`${B}/${id(cycleId)}/deliverables/original`, { method: 'POST', body: fd })
   },
+  currentState: (cycleId: string) => call<CurrentState>(`${B}/${id(cycleId)}/current-state`),
+  applyCurrentState: (cycleId: string, rows: string[]) => call<{ applied: number; check: CurrentState }>(`${B}/${id(cycleId)}/current-state/apply`, { method: 'POST', body: JSON.stringify({ rows }) }),
   download: (cycleId: string, f: DeliverableFile) => save(`${B}/${id(cycleId)}/deliverables/${id(f.id)}`, f.fileName),
 }
