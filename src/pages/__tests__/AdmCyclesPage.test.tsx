@@ -362,7 +362,7 @@ describe('AdmCyclesPage', () => {
     expect(screen.getByText('Hadoop')).toBeInTheDocument()
     expect(fetch.mock.calls.filter(c => c[1]?.method === 'POST' || c[1]?.method === 'PUT')).toHaveLength(0) // checking writes nothing
     expect(screen.getByLabelText('ac.cs.col.apply Data Lake')).not.toBeChecked() // nothing implements it yet: offered, not preselected
-    expect(screen.getByLabelText('ac.cs.col.apply Storage')).toBeChecked()
+    await waitFor(() => expect(screen.getByLabelText('ac.cs.col.apply Storage')).toBeChecked())
     fireEvent.click(screen.getByText('ac.cs.apply'))
     await waitFor(() => expect(fetch.mock.calls.some(c => c[0].endsWith('/current-state/apply'))).toBe(true))
     expect(JSON.parse(fetch.mock.calls.find(c => c[0].endsWith('/current-state/apply'))![1].body)).toEqual({ rows: ['DATA|c0'] })
