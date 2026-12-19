@@ -266,3 +266,12 @@
 .ac-table th, .ac-heat th, .ac-heat td { letter-spacing: normal; text-transform: none; font-family: inherit; }
 .ac-table th, .ac-heat th { font-size: 12px; }
 .ac-tl-label .ac-code { white-space: nowrap; }
+
+/* Check against ArchMind (current state vs reference architectures) */
+.ac-cs-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ac-cs-change { background: rgba(217, 119, 6, 0.06); }
+.ac-cs-dot { display: inline-block; margin-inline-start: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--warning); color: #fff; font-size: 10.5px; font-weight: 700; text-align: center; }
+.ac-ref-ALIGNED { background: rgba(22, 163, 74, 0.14); color: var(--success); }
+.ac-ref-PARTIALLY_ALIGNED, .ac-ref-DEVIATION { background: rgba(37, 99, 235, 0.14); color: var(--accent); }
+.ac-ref-GAP { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+.ac-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

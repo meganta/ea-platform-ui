@@ -1,6 +1,6 @@
 // Tailored ADM cycles strings (EN/AR), merged into LangContext's TRANSLATIONS.
 // Arabic follows the organization's own deliverables and the National EA Methodology wording.
-import { COMPLEXITY, CRITERIA, DECISIONS, DOMAINS, GAP_CATEGORIES, INIT_DECISIONS, KINDS, MANDATORY, PRIORITIES, STAGES, STATUSES } from './admCyclesApi'
+import { REF_STATUSES, STATE_OUTCOMES, COMPLEXITY, CRITERIA, DECISIONS, DOMAINS, GAP_CATEGORIES, INIT_DECISIONS, KINDS, MANDATORY, PRIORITIES, STAGES, STATUSES } from './admCyclesApi'
 
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
@@ -16,7 +16,7 @@ export const AC_DYNAMIC_KEYS: string[] = [
   ...AC_PROBLEMS.map(x => `ac.problem.${x}`), ...GAP_CATEGORIES.map(x => `ac.gapcat.${x}`), ...DECISIONS.map(x => `ac.decision.${x}`),
   ...COMPLEXITY.map(x => `ac.complexity.${x || 'none'}`), ...PRIORITIES.map(x => `ac.priority.${x}`), ...INIT_DECISIONS.map(x => `ac.decision.${x || 'none'}`), ...KINDS.map(x => `ac.kind.${x}`),
   ...MANDATORY.map(x => `ac.mand.${x}`), ...CRITERIA.map(x => `ac.crit.${x.key}`), ...['none', '0', '1', '2', '3', '4', '5'].map(x => `ac.maturity.${x}`),
-  ...[1, 2, 3, 4, 5].map(x => `ac.scale.${x}`), ...['buildingBlocks', 'attributes', 'viewpoints'].map(x => `ac.fb.${x}`), ...AC_ACTIONS.map(x => `ac.action.${x}`), ...AC_IMPACT_SOURCES.map(x => `ac.impact.source.${x}`), ...['DONE', 'CURRENT', 'UPCOMING', 'OUTSIDE'].map(x => `ac.ov.state.${x}`),
+  ...[1, 2, 3, 4, 5].map(x => `ac.scale.${x}`), ...['buildingBlocks', 'attributes', 'viewpoints'].map(x => `ac.fb.${x}`), ...AC_ACTIONS.map(x => `ac.action.${x}`), ...AC_IMPACT_SOURCES.map(x => `ac.impact.source.${x}`), ...['DONE', 'CURRENT', 'UPCOMING', 'OUTSIDE'].map(x => `ac.ov.state.${x}`), ...REF_STATUSES.map(x => `ac.cs.status.${x}`), ...STATE_OUTCOMES.map(x => `ac.cs.outcome.${x}`), ...['apply', 'component', 'status', 'implemented_by', 'maturity', 'outcome'].map(x => `ac.cs.col.${x}`),
 ]
 
 const F: Record<string, Entry> = {
@@ -254,5 +254,53 @@ export const AC_TRANSLATIONS: Record<string, Entry> = {
   'ac.dom.avg_maturity': e('Average maturity: now → target', 'متوسط النضج: الحالي ← المستهدف'),
   'ac.dom.maturity_col': e('Maturity: now → target', 'النضج: الحالي ← المستهدف'),
   'ac.gap.uncategorised': e('Closure not recorded', 'طريقة الإغلاق غير مسجلة'),
+  'ac.cs.title': e('Check against ArchMind', 'المطابقة مع ArchMind'),
+  'ac.cs.help': e("Compares this domain's components with the domain's active reference architectures in ArchMind (which components the Repository implements today) and shows the domain's Architecture Health. A reference architecture says whether a component exists, not how mature it is, so it only bounds the value: not implemented means 0; implemented means at least 1; with no implementation recorded the assessed value stays and is flagged. Applying changes only this cycle, never the Repository or the reference architectures.", 'تقارن مكونات هذا المجال بالبنى المرجعية المعتمدة للمجال في ArchMind (المكونات التي يطبقها المستودع اليوم) وتعرض صحة بنية المجال. تبين البنية المرجعية وجود المكون لا مستوى نضجه، لذلك تضع حدوداً للقيمة فقط: غير المطبق قيمته 0، والمطبق لا يقل عن 1، وما لا يوجد له تطبيق مسجل تبقى قيمته المقيّمة مع تنبيه. التطبيق يغيّر هذه الدورة فقط، ولا يغيّر المستودع ولا البنى المرجعية.'),
+  'ac.cs.check': e('Check against ArchMind', 'مطابقة مع ArchMind'),
+  'ac.cs.recheck': e('Check again', 'مطابقة مجدداً'),
+  'ac.cs.checking': e('Checking…', 'جارٍ المطابقة…'),
+  'ac.cs.read_only': e('Reads the Repository and the reference architectures; changes only this cycle when you apply.', 'يقرأ المستودع والبنى المرجعية، ولا يغيّر إلا هذه الدورة عند التطبيق.'),
+  'ac.cs.last': e('Last checked {date}: {implemented} of {elements} reference components implemented, {applied} changes applied.', 'آخر مطابقة {date}: {implemented} من {elements} مكوناً مرجعياً مطبقاً، وطُبق {applied} تغييراً.'),
+  'ac.cs.health_line': e('domain documentation maturity {level}/5, data completeness {completeness}%', 'نضج توثيق المجال {level}/5، اكتمال البيانات {completeness}%'),
+  'ac.cs.no_reference': e('This domain has no active reference architecture in ArchMind, so nothing can be checked.', 'لا توجد بنية مرجعية معتمدة لهذا المجال في ArchMind، فلا يمكن المطابقة.'),
+  'ac.cs.architectures': e('Reference architectures', 'البنى المرجعية'),
+  'ac.cs.implemented': e('Implemented in the Repository', 'مطبق في المستودع'),
+  'ac.cs.not_implemented': e('Not implemented', 'غير مطبق'),
+  'ac.cs.unverified': e('No implementation recorded', 'لا يوجد تطبيق مسجل'),
+  'ac.cs.contradictions': e('Contradictions', 'تعارضات'),
+  'ac.cs.contradictions_n': e('{n} contradictions with the reference architecture', '{n} تعارضات مع البنية المرجعية'),
+  'ac.cs.health': e('Domain documentation maturity (Architecture Health)', 'نضج توثيق المجال (صحة البنية)'),
+  'ac.cs.completeness': e('Data completeness {n}%', 'اكتمال البيانات {n}%'),
+  'ac.cs.show_all': e('Show all components', 'عرض كل المكونات'),
+  'ac.cs.changes': e('{n} proposed changes', '{n} تغييرات مقترحة'),
+  'ac.cs.col.apply': e('Apply', 'تطبيق'),
+  'ac.cs.col.component': e('Component', 'المكون'),
+  'ac.cs.col.status': e('Reference architecture', 'البنية المرجعية'),
+  'ac.cs.col.implemented_by': e('Implemented by', 'يطبقه'),
+  'ac.cs.col.maturity': e('Maturity: recorded → proposed', 'النضج: المسجل ← المقترح'),
+  'ac.cs.col.outcome': e('Result', 'النتيجة'),
+  'ac.cs.none_recorded': e('none recorded', 'لا شيء مسجل'),
+  'ac.cs.nothing': e('Nothing to review in this domain.', 'لا يوجد ما يُراجع في هذا المجال.'),
+  'ac.cs.apply_confirm': e('Apply {n} changes to this cycle? Only the cycle changes; the Repository and the reference architectures are not touched.', 'تطبيق {n} تغييرات على هذه الدورة؟ تتغير الدورة فقط، ولا يتغير المستودع ولا البنى المرجعية.'),
+  'ac.cs.apply': e('Apply {n} selected changes', 'تطبيق {n} تغييرات مختارة'),
+  'ac.cs.applied': e('{n} changes applied to the cycle.', 'طُبق {n} تغييراً على الدورة.'),
+  'ac.cs.no_rights': e('Only architects can apply changes; a completed cycle only tenant administrators.', 'يطبق المعماريون التغييرات فقط، والدورة المنتهية مدير الجهة فقط.'),
+  'ac.cs.status.ALIGNED': e('Implemented', 'مطبق'),
+  'ac.cs.status.PARTIALLY_ALIGNED': e('Partly implemented', 'مطبق جزئياً'),
+  'ac.cs.status.DEVIATION': e('Implemented with deviation', 'مطبق بانحراف'),
+  'ac.cs.status.GAP': e('Not implemented', 'غير مطبق'),
+  'ac.cs.status.NOT_ASSESSED': e('No implementation recorded', 'لا يوجد تطبيق مسجل'),
+  'ac.cs.status.INSUFFICIENT_DATA': e('Insufficient data', 'بيانات غير كافية'),
+  'ac.cs.status.NOT_APPLICABLE': e('Not applicable', 'لا ينطبق'),
+  'ac.cs.status.APPROVED_EXCEPTION': e('Approved exception', 'استثناء معتمد'),
+  'ac.cs.outcome.CONSISTENT': e('Consistent', 'متسق'),
+  'ac.cs.outcome.RAISED': e('Implemented, rated non-existent: raise to 1', 'مطبق ومقيّم غير موجود: يرفع إلى 1'),
+  'ac.cs.outcome.LOWERED': e('Not implemented, rated above 0: set to 0', 'غير مطبق ومقيّم فوق 0: يصبح 0'),
+  'ac.cs.outcome.SET': e('Not implemented, not rated: set to 0', 'غير مطبق وغير مقيّم: يصبح 0'),
+  'ac.cs.outcome.UNRATED_IMPLEMENTED': e('Implemented but not rated: assess it (at least 1)', 'مطبق وغير مقيّم: يحتاج تقييماً (1 على الأقل)'),
+  'ac.cs.outcome.UNVERIFIED': e('No implementation recorded: value kept, not verified', 'لا يوجد تطبيق مسجل: تبقى القيمة دون تحقق'),
+  'ac.cs.outcome.NOT_APPLICABLE': e('Not applicable: unchanged', 'لا ينطبق: دون تغيير'),
+  'ac.cs.outcome.NOT_IN_REFERENCE': e('Not in the reference architecture', 'غير موجود في البنية المرجعية'),
+  'ac.cs.outcome.ADDED': e('In the reference architecture, not in the cycle: add', 'في البنية المرجعية وليس في الدورة: يضاف'),
   ...Object.fromEntries(Object.entries(F).map(([k, v]) => [`ac.f.${k}`, v])),
 }

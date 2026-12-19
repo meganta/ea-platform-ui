@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
-import { Charter, DECISIONS, DOMAINS, DomainContent, GAP_CATEGORIES, Options, Row, STAGES, admApi } from './admCyclesApi'
-import { Col, ErrorBox, LinesEditor, Ltr, ReadField, RowsEditor, SectionCard, TextField } from './shared'
+import { CurrentState, Charter, DECISIONS, DOMAINS, DomainContent, GAP_CATEGORIES, Options, Row, STAGES, admApi } from './admCyclesApi'
+import { Col, ErrorBox, LinesEditor, Ltr, ReadField, RowsEditor, SectionCard, TextField, fill } from './shared'
+import { CurrentStatePanel } from './CurrentStatePanel'
 import { GapHeatmap } from './Charts'
 import { domainMaturity, matText } from './cyclesModel'
 import type { TabProps } from './Workspace'
@@ -111,22 +112,30 @@ function DomainEditor({ cycle, domain, canEdit, save, t, options }: TabProps & {
   )
 }
 
-export function DomainsTab(p: TabProps & { options: Options | null }) {
+export function DomainsTab(p: TabProps & { options: Options | null; canApplyState?: boolean; onReload?: () => void }) {
   const [domain, setDomain] = useState<string>(p.focus?.domain && p.cycle.domains.includes(p.focus.domain as any) ? p.focus.domain : p.cycle.domains[0] || '')
+  const [state, setState] = useState<CurrentState | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [stateErr, setStateErr] = useState<unknown>(null)
+  const check = async () => { setLoading(true); setStateErr(null); try { setState(await admApi.currentState(p.cycle.id)) } catch (e) { setStateErr(e) } finally { setLoading(false) } }
   const avg = domainMaturity(p.cycle.content, p.cycle.domains)
   return (
     <>
       <div className="ac-chips" role="group" aria-label={p.t('ac.f.domains')}>
         {p.cycle.domains.map(d => {
           const m = avg.find(x => x.domain === d)
+          const n = state?.domains.find(x => x.domain === d)?.contradictions || 0
           return (
             <button key={d} type="button" aria-pressed={domain === d} className={`ac-chip-btn ${domain === d ? 'ac-chip-on' : ''}`} onClick={() => setDomain(d)}>
               {p.t(`ac.domain.${d}`)}{m && m.current !== null && <span className="ac-chip-mat"> <Ltr>{matText(m.current, m.target)}</Ltr></span>}
+              {n > 0 && <span className="ac-cs-dot" title={fill(p.t('ac.cs.contradictions_n'), { n })}>{n}</span>}
             </button>
           )
         })}
       </div>
-      {domain && <DomainEditor key={domain} {...p} domain={domain} />}
+      {domain && <CurrentStatePanel key={`cs-${domain}`} cycle={p.cycle} domain={domain} state={state} loading={loading} error={stateErr} onCheck={check} t={p.t}
+        canApply={!!p.canApplyState} onApplied={async () => { p.onReload?.(); await check() }} />}
+      {domain && <DomainEditor key={`${domain}-${p.cycle.content.domains[domain as keyof typeof p.cycle.content.domains]?.components?.length}-${state?.checkedAt || ''}`} {...p} domain={domain} />}
     </>
   )
 }

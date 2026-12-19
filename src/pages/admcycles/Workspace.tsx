@@ -73,7 +73,7 @@ export default function Workspace({ cycleId, rights, options, onBack }: { cycleI
       {!tabInCycle(tab, cycle.stages) && <p className="ac-note">{t('ac.not_in_cycle_note')}</p>}
       {tab === 'overview' && <OverviewTab {...props} rights={rights} options={options} onChanged={setCycle} onDeleted={onBack} />}
       {tab === 'charter' && <CharterTab {...props} />}
-      {tab === 'domains' && <DomainsTab {...props} options={options} />}
+      {tab === 'domains' && <DomainsTab {...props} options={options} onReload={reload} canApplyState={cycle.canEdit && (cycle.status !== 'COMPLETED' || !!rights?.canDelete)} />}
       {tab === 'future' && <FutureTab {...props} />}
       {tab === 'gaps' && <GapsTab {...props} />}
       {tab === 'initiatives' && <InitiativesTab {...props} />}
