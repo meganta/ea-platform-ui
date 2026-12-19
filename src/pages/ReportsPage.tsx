@@ -156,9 +156,9 @@ function SavingsReport({ t, isAR }: { t: T; isAR: boolean }) {
       )}
       {rows && (
         <Panel title={t('rep.list')} className="rep-wide">
-          <div className="rep-list-actions"><button type="button" className="ah-link-btn" onClick={() => csvDownload('savings.csv', [t('rep.title_col'), t('rep.date'), t('rep.sav.source'), t('rep.sav.benefit'), t('rep.status'), t('rep.sav.value')], shown.map(r => [r.title, day(dateOf(r)), sourceOf(r), t(`fv.benefit.${r.benefitType}`), t(`fv.status.${r.status}`), value(r)]))}>⬇ {t('rep.csv')}</button></div>
+          <div className="rep-list-actions"><button type="button" className="ah-link-btn" onClick={() => csvDownload('savings.csv', [t('rep.title_col'), t('rep.date'), t('rep.sav.source'), t('rep.sav.benefit'), t('rep.status'), t('rep.sav.value'), t('rep.sav.request')], shown.map(r => [r.title, day(dateOf(r)), sourceOf(r), t(`fv.benefit.${r.benefitType}`), t(`fv.status.${r.status}`), value(r), (r.serviceRequests || []).map((q: any) => q.number).join(' ')]))}>⬇ {t('rep.csv')}</button></div>
           <div className="rp-table-wrap"><table className="ah-table" data-testid="rep-sav-table">
-            <thead><tr><th>{t('rep.title_col')}</th><th>{t('rep.date')}</th><th>{t('rep.sav.source')}</th><th>{t('rep.sav.benefit')}</th><th>{t('rep.status')}</th><th>{t('rep.sav.value')}</th></tr></thead>
+            <thead><tr><th>{t('rep.title_col')}</th><th>{t('rep.date')}</th><th>{t('rep.sav.source')}</th><th>{t('rep.sav.benefit')}</th><th>{t('rep.status')}</th><th>{t('rep.sav.value')}</th><th>{t('rep.sav.request')}</th></tr></thead>
             <tbody>
               {shown.map(r => (
                 <tr key={r.id}>
@@ -167,9 +167,10 @@ function SavingsReport({ t, isAR }: { t: T; isAR: boolean }) {
                   <td>{sourceOf(r)}</td><td>{t(`fv.benefit.${r.benefitType}`)}</td>
                   <td><span className={`rep-chip rep-s-${stageOf(r.status)}`}>{t(`fv.status.${r.status}`)}</span></td>
                   <td className="rep-num">{money(value(r), cur)}{r.benefitType === 'CASH_SAVING' && value(r) !== null ? <span className="ah-dim"> {t('rep.sav.per_year')}</span> : null}</td>
+                  <td className="rep-nowrap">{(r.serviceRequests || []).length ? (r.serviceRequests as Array<{ id: string; number: string }>).map(q => <div key={q.id}><button type="button" className="ah-link-btn" dir="ltr" onClick={() => nav(`/ea-services?request=${q.id}`)}>{q.number}</button></div>) : <span className="ah-dim" title={t('rep.sav.no_request_help')}>—</span>}</td>
                 </tr>
               ))}
-              {!shown.length && <tr><td colSpan={6} className="ah-dim">{t('rep.empty')}</td></tr>}
+              {!shown.length && <tr><td colSpan={7} className="ah-dim">{t('rep.empty')}</td></tr>}
             </tbody>
           </table></div>
           <div className="ah-dim rep-count">{t('rep.shown').replace('{n}', String(shown.length))}</div>

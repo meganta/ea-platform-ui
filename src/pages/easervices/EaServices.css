@@ -104,3 +104,18 @@
 .es-small { font-size: 12px; }
 .es-warn-text { color: var(--warning, #b45309); font-size: 12px; }
 .es-procedures { display: flex; flex-direction: column; gap: 12px; }
+
+/* Change footprint */
+.es-fp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.es-fp-head h3 { margin: 0; }
+.es-fp-bar { height: 6px; border-radius: 3px; background: var(--navy-mid); margin: 10px 0 12px; overflow: hidden; }
+.es-fp-bar > span { display: block; height: 100%; background: var(--success); }
+.es-fp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.es-fp-step { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.es-fp-not_applicable, .es-fp-waiting { opacity: 0.85; }
+.es-fp-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.es-fp-items { margin: 6px 0 0; padding-inline-start: 18px; font-size: 13px; }
+.es-fp-items li { margin: 2px 0; overflow-wrap: anywhere; }
+.es-fp-remove { margin-inline-start: 6px; font-size: 15px; line-height: 1; }
+.es-fp-actions { margin-top: 6px; gap: 8px; align-items: center; }
+.es-fp-picker, .es-fp-na { margin-top: 8px; display: grid; gap: 6px; max-width: 520px; }

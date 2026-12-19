@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import StrategicAlignmentPanel from '../StrategicAlignmentPanel'
 import KpiMeasurementPanel from '../KpiMeasurementPanel'
+import { resetSourceCatalogue } from '../KpiSourceEditor'
 import { alignmentApi } from '../../lib/strategy-alignment'
 
 jest.mock('../../lib/strategy-alignment', () => ({
   ...jest.requireActual('../../lib/strategy-alignment'),
-  alignmentApi: { latest: jest.fn(), start: jest.fn(), importWorkbook: jest.fn(), decide: jest.fn(), addLink: jest.fn(), setValue: jest.fn(), export: jest.fn(), units: jest.fn(), kpis: jest.fn(), tracking: jest.fn(), measure: jest.fn(), comment: jest.fn(), addEvidenceLink: jest.fn(), addEvidenceFile: jest.fn(), downloadEvidence: jest.fn(), removeEvidence: jest.fn(), report: jest.fn(), exportReport: jest.fn(), setStrategyType: jest.fn(), reportTemplate: jest.fn(), uploadReportTemplate: jest.fn(), removeReportTemplate: jest.fn(), downloadReportTemplate: jest.fn(), exportReportDeck: jest.fn() },
+  alignmentApi: { latest: jest.fn(), start: jest.fn(), importWorkbook: jest.fn(), decide: jest.fn(), addLink: jest.fn(), setValue: jest.fn(), export: jest.fn(), units: jest.fn(), kpis: jest.fn(), tracking: jest.fn(), measure: jest.fn(), comment: jest.fn(), addEvidenceLink: jest.fn(), addEvidenceFile: jest.fn(), downloadEvidence: jest.fn(), removeEvidence: jest.fn(), report: jest.fn(), exportReport: jest.fn(), setStrategyType: jest.fn(), reportTemplate: jest.fn(), uploadReportTemplate: jest.fn(), removeReportTemplate: jest.fn(), downloadReportTemplate: jest.fn(), exportReportDeck: jest.fn(), sources: jest.fn(), confirmCalculation: jest.fn() },
 }))
 const api = alignmentApi as jest.Mocked<typeof alignmentApi>
 const t = (key: string) => key
@@ -262,5 +263,57 @@ describe('KPI measurement panel', () => {
       fireEvent.click(screen.getByRole('button', { name: 'minutes.pdf' }))
       await waitFor(() => expect(api.downloadEvidence).toHaveBeenCalledWith('k1', 2026, 'Q1', expect.objectContaining({ id: 'e2' })))
     })
+  })
+})
+
+describe('KPIs calculated from records', () => {
+  const calcKpi = (extra: any = {}) => ({ id: 'k1', name: 'Requests on time', formula: '', polarity: '', repositoryFrequency: 'PerQuarter', frequency: 'QUARTERLY', reported: true, target: '90', unit: '%', measures: {},
+    schedule: [{ period: 'Q3', dueDate: '2026-09-30', status: 'OVERDUE' }], source: { code: 'EAS_ON_TIME_PCT', scope: 'S02', basis: 'PERIOD' },
+    calculated: { Q3: { value: '66.7%', explanationEn: '2 of 3 requests were on time', explanationAr: 'طلبان من 3 في وقتها', records: 3 } }, ...extra })
+  const CATALOGUE = {
+    sources: [{ code: 'EAS_ON_TIME_PCT', nameEn: 'EA requests completed on time', nameAr: 'نسبة', unit: '%', scope: 'SERVICE', module: 'EA_SERVICES' }, { code: 'FV_COST_AVOIDANCE', nameEn: 'Cost avoidance achieved (SAR)', nameAr: 'تجنب', unit: 'SAR', scope: null, module: 'FINANCIAL_VALUE' }],
+    services: [{ code: 'S02', nameEn: 'Solution compliance', nameAr: 'امتثال' }], reviewTypes: ['RFP', 'HLD'], bases: ['PERIOD', 'YEAR_TO_DATE'],
+  }
+  beforeEach(() => {
+    resetSourceCatalogue()
+    api.units.mockResolvedValue([{ id: 'ea', name: 'Enterprise Architecture', kpis: 1, enterpriseArchitecture: true }])
+    api.sources.mockResolvedValue(CATALOGUE); api.tracking.mockResolvedValue({}); api.confirmCalculation.mockResolvedValue({ recorded: true })
+  })
+
+  it('shows where the KPI is calculated from and what the records give, and records it on Use', async () => {
+    api.kpis.mockResolvedValue([calcKpi()] as any)
+    render(<KpiMeasurementPanel t={t} canEdit />)
+    const row = await screen.findByTestId('kpi-k1')
+    expect(await within(row).findByText(/نسبة \(S02 · امتثال\)/)).toBeInTheDocument()
+    expect(within(row).getByText('strategy.kpi.src.records_give')).toBeInTheDocument()
+    expect(within(row).getByText('strategy.kpi.src.records_give').closest('.kpi-calculated')).toHaveAttribute('title', 'طلبان من 3 في وقتها')
+    fireEvent.click(within(row).getByRole('button', { name: 'strategy.kpi.src.use_label' }))
+    await waitFor(() => expect(api.confirmCalculation).toHaveBeenCalledWith('k1', expect.any(Number), 'Q3'))
+    await waitFor(() => expect(api.kpis).toHaveBeenCalledTimes(2))
+  })
+
+  it('sets a KPI to be calculated from records, and back to entered by hand', async () => {
+    api.kpis.mockResolvedValue([calcKpi({ source: null, calculated: {} })] as any)
+    render(<KpiMeasurementPanel t={t} canEdit />)
+    const row = await screen.findByTestId('kpi-k1')
+    expect(within(row).queryByText('strategy.kpi.src.records_give')).toBeNull()
+    fireEvent.click(within(row).getByRole('button', { name: 'strategy.kpi.src.set' }))
+    fireEvent.change(await within(row).findByRole('combobox', { name: /strategy.kpi.src.source/ }), { target: { value: 'EAS_ON_TIME_PCT' } })
+    fireEvent.change(within(row).getByLabelText('strategy.kpi.src.service'), { target: { value: 'S02' } })
+    fireEvent.change(within(row).getByLabelText('strategy.kpi.src.basis'), { target: { value: 'YEAR_TO_DATE' } })
+    fireEvent.click(within(row).getByRole('button', { name: 'strategy.kpi.src.save' }))
+    await waitFor(() => expect(api.tracking).toHaveBeenCalledWith('k1', { source: { code: 'EAS_ON_TIME_PCT', scope: 'S02', basis: 'YEAR_TO_DATE' } }))
+    fireEvent.click(within(row).getByRole('button', { name: 'strategy.kpi.src.set' }))
+    fireEvent.change(await within(row).findByRole('combobox', { name: /strategy.kpi.src.source/ }), { target: { value: '' } })
+    fireEvent.click(within(row).getByRole('button', { name: 'strategy.kpi.src.save' }))
+    await waitFor(() => expect(api.tracking).toHaveBeenCalledWith('k1', { source: null }))
+  })
+
+  it('is read only without the review right: no source change, no Use', async () => {
+    api.kpis.mockResolvedValue([calcKpi()] as any)
+    render(<KpiMeasurementPanel t={t} canEdit={false} />)
+    const row = await screen.findByTestId('kpi-k1')
+    expect(within(row).getByText('strategy.kpi.src.records_give')).toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: /strategy\.kpi\.src\.(use_label|change|set)/ })).toBeNull()
   })
 })

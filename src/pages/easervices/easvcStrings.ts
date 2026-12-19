@@ -1,10 +1,13 @@
 // EA Services strings (EN/AR), merged into LangContext's TRANSLATIONS.
 // Service names, steps and statuses come from the backend in both languages;
 // service cards are in Arabic as written in the EA service guide.
-import { ALL_CATEGORIES, CARD_LISTS, INPUT_TYPES, PERFORMERS, PRIORITIES, SERVICE_TYPES, SOURCES, SYNC_STATUSES } from './easvcApi'
+import { ALL_CATEGORIES, CARD_LISTS, FOOTPRINT_STATUSES, FOOTPRINT_STEPS, INPUT_TYPES, PERFORMERS, PRIORITIES, SERVICE_TYPES, SOURCES, SYNC_STATUSES } from './easvcApi'
 
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
+
+/** Statuses of linked records shown in the footprint (others are shown as sent). */
+export const FP_ITEM_STATUSES = ['SAVED', 'NOT_SAVED', 'TRACED', 'NOT_TRACED', 'ACTIVE', 'PLANNED', 'DEPRECATED', 'RETIRED', 'RUNNING', 'READY', 'APPROVED', 'FAILED', 'COMMITTED', 'DELIVERED', 'CANCELLED', 'DISCOVERED', 'VALIDATED', 'IMPLEMENTED', 'REALIZED', 'DRAFT', 'CHARTER_APPROVED', 'IN_PROGRESS', 'COMPLETED']
 
 export const ES_DYNAMIC_KEYS: string[] = [
   ...PERFORMERS.map(x => `es.performer.${x}`), 'es.performer.PLATFORM', ...ALL_CATEGORIES.map(x => `es.category.${x}`),
@@ -13,6 +16,11 @@ export const ES_DYNAMIC_KEYS: string[] = [
   ...CARD_LISTS.map(x => `es.card.${x}`), ...['catalogue', 'procedures', 'mine', 'queue', 'dashboard', 'settings'].map(x => `es.tab.${x}`),
   ...['REQUEST', 'PERIODIC'].map(x => `es.proc.trigger.${x}`),
   ...['CREATED', 'TRANSITION', 'COMMENT', 'ASSIGNED', 'FEEDBACK', 'SYNC', 'IMPORTED', 'RECORDED'].map(x => `es.history.${x}`),
+  ...FOOTPRINT_STATUSES.map(x => `es.fp.status.${x}`), ...FOOTPRINT_STEPS.map(x => `es.fp.step.${x}`), ...FOOTPRINT_STEPS.map(x => `es.fp.hint.${x}`),
+  ...['OBJECTS', 'BASELINE_VIEW', 'ASSESSMENT', 'PLAN', 'AFTER_VIEW', 'SAVINGS'].map(x => `es.fp.link.${x}`),
+  ...['HEALTH', 'REFERENCE', 'ADM_CYCLE'].map(x => `es.fp.open.${x}`),
+  ...['REPOSITORY_OBJECT', 'EA_VIEW', 'DESIGN_REVIEW', 'FINANCIAL_OPPORTUNITY', 'WORK_PACKAGE'].map(x => `es.fp.search.${x}`),
+  ...FP_ITEM_STATUSES.map(x => `es.fp.item.${x}`),
 ]
 
 export const ES_TRANSLATIONS: Record<string, Entry> = {
@@ -307,4 +315,80 @@ export const ES_TRANSLATIONS: Record<string, Entry> = {
   'es.proc.confirm_guide': e('Put back the service guide flow for the chosen services?', 'إعادة مسار دليل الخدمات للخدمات المختارة؟'),
   'es.proc.applied': e('Now run by their procedures: {codes}', 'أصبحت تُنفذ وفق إجراءاتها: {codes}'),
   'es.proc.back_to_guide': e('Back on the service guide flow: {codes}', 'عادت إلى مسار دليل الخدمات: {codes}'),
+  // Change footprint
+  'es.fp.title': e('Change footprint', 'أثر التغيير في ArchMind'),
+  'es.fp.help': e('Every change runs through its request. This list shows, from the records themselves, which parts of ArchMind the change has reached: the objects it touches, the EA View before and after, its review, Architecture Health, the roadmap, reference architecture links, the ADM cycle and any saving. The EA team links the records here; a step that does not apply is marked with the reason.', 'كل تغيير يمر عبر طلبه. تعرض هذه القائمة، من السجلات نفسها، الأجزاء التي وصلها التغيير في ArchMind: العناصر التي يمسها، وعرض البنية قبله وبعده، ومراجعته، وصحة البنية، وخارطة الطريق، وروابط البنى المرجعية، ودورة التطوير، وأي وفر. يربط فريق البنية المؤسسية السجلات هنا، والخطوة التي لا تنطبق تُعلَّم مع السبب.'),
+  'es.fp.progress': e('{done} of {of} steps done', '{done} من {of} خطوات مكتملة'),
+  'es.fp.count': e('{done} of {of}', '{done} من {of}'),
+  'es.fp.ended': e('The request ended without completing, so nothing changed.', 'انتهى الطلب دون إنجاز، فلم يتغير شيء.'),
+  'es.fp.na_reason': e('Not applicable: {reason}', 'لا ينطبق: {reason}'),
+  'es.fp.applies_again': e('Applies again', 'ينطبق مجددا'),
+  'es.fp.hidden': e('(no access)', '(لا تملك صلاحية العرض)'),
+  'es.fp.remove': e('Remove link to {name}', 'إزالة الربط مع {name}'),
+  'es.fp.mark_na': e('Does not apply', 'لا ينطبق'),
+  'es.fp.na_why': e('Why does this step not apply?', 'لماذا لا تنطبق هذه الخطوة؟'),
+  'es.fp.mark_na_save': e('Mark not applicable', 'تعليم: لا ينطبق'),
+  'es.fp.no_match': e('Nothing matches.', 'لا توجد نتائج.'),
+  'es.fp.status.DONE': e('Done', 'مكتمل'),
+  'es.fp.status.PARTIAL': e('Partly', 'جزئي'),
+  'es.fp.status.MISSING': e('Missing', 'ناقص'),
+  'es.fp.status.WAITING': e('Not yet', 'لم يحن بعد'),
+  'es.fp.status.NOT_APPLICABLE': e('Not applicable', 'لا ينطبق'),
+  'es.fp.step.OBJECTS': e('Repository objects affected', 'عناصر المستودع المتأثرة'),
+  'es.fp.step.BASELINE_VIEW': e('EA View before the change', 'عرض البنية قبل التغيير'),
+  'es.fp.step.ASSESSMENT': e('Design / RFP compliance review', 'مراجعة امتثال التصميم / كراسة الشروط'),
+  'es.fp.step.HEALTH': e('Architecture Health saved', 'حفظ تقييم صحة البنية'),
+  'es.fp.step.PLAN': e('Planned on the roadmap', 'مخطط في خارطة الطريق'),
+  'es.fp.step.REFERENCE': e('Reference architecture links', 'روابط البنى المرجعية'),
+  'es.fp.step.ADM_CYCLE': e('Recorded on an ADM cycle', 'مسجل في دورة تطوير البنية'),
+  'es.fp.step.AFTER_VIEW': e('EA View after the change', 'عرض البنية بعد التغيير'),
+  'es.fp.step.SAVINGS': e('Saving or cost avoidance', 'الوفر أو تجنب التكلفة'),
+  'es.fp.step.CLOSED': e('Closed with evidence', 'إغلاق الطلب بالأدلة'),
+  'es.fp.hint.OBJECTS': e('Link the Repository objects the change adds, changes or retires.', 'اربط عناصر المستودع التي يضيفها التغيير أو يعدلها أو يوقفها.'),
+  'es.fp.hint.BASELINE_VIEW': e('Before anything changes, keep the EA View of the current state and link it here, so the after picture can be compared with it.', 'قبل أي تغيير، احفظ عرض البنية للوضع الراهن واربطه هنا لتُقارن به صورة ما بعد التغيير.'),
+  'es.fp.hint.ASSESSMENT': e('A document (RFP, HLD, LLD, solution design) is reviewed in Design & RFP Reviews; link the review.', 'تُراجَع الوثيقة (كراسة شروط أو تصميم) في مراجعات التصميم وكراسات الشروط؛ اربط المراجعة.'),
+  'es.fp.hint.HEALTH': e('Done when an Architecture Health assessment is saved, after the request opened, for each domain of the linked objects.', 'تكتمل عند حفظ تقييم لصحة البنية بعد فتح الطلب لكل مجال من مجالات العناصر المرتبطة.'),
+  'es.fp.hint.PLAN': e('The change is planned as a work package on the Architecture Roadmap (link it, or assign the objects\' changes to one).', 'يُخطط التغيير كحزمة عمل في خارطة طريق البنية (اربطها أو أسند تغييرات العناصر إليها).'),
+  'es.fp.hint.REFERENCE': e('Each linked object has a confirmed link to the reference architecture element it realises.', 'لكل عنصر مرتبط رابط مؤكد بمكون البنية المرجعية الذي يحققه.'),
+  'es.fp.hint.ADM_CYCLE': e('The open ADM cycle records this request (ADM cycles > EA Services requests).', 'تسجل دورة التطوير المفتوحة هذا الطلب (دورات التطوير > طلبات خدمات البنية).'),
+  'es.fp.hint.AFTER_VIEW': e('Once delivered, link the EA View showing the new state.', 'بعد التنفيذ، اربط عرض البنية الذي يبين الوضع الجديد.'),
+  'es.fp.hint.SAVINGS': e('A reuse, avoided purchase or retired licence is recorded in the savings register and linked here, so it counts in the savings report and KPIs.', 'يُسجَّل إعادة الاستخدام أو الشراء المتجنَّب أو الرخصة الموقوفة في سجل الوفورات ويُربط هنا ليُحتسب في تقرير الوفورات والمؤشرات.'),
+  'es.fp.hint.CLOSED': e('The request is completed with evidence: files, a closing comment or the links above.', 'يُنجز الطلب بالأدلة: ملفات أو تعليق ختامي أو الروابط أعلاه.'),
+  'es.fp.link.OBJECTS': e('Link an object', 'ربط عنصر'),
+  'es.fp.link.BASELINE_VIEW': e('Link the before view', 'ربط عرض ما قبل'),
+  'es.fp.link.ASSESSMENT': e('Link a review', 'ربط مراجعة'),
+  'es.fp.link.PLAN': e('Link a work package', 'ربط حزمة عمل'),
+  'es.fp.link.AFTER_VIEW': e('Link the after view', 'ربط عرض ما بعد'),
+  'es.fp.link.SAVINGS': e('Link a saving', 'ربط وفر'),
+  'es.fp.open.HEALTH': e('Open Architecture Health', 'فتح صحة البنية'),
+  'es.fp.open.REFERENCE': e('Open reference architectures', 'فتح البنى المرجعية'),
+  'es.fp.open.ADM_CYCLE': e('Open ADM cycles', 'فتح دورات التطوير'),
+  'es.fp.search.REPOSITORY_OBJECT': e('Search Repository objects', 'البحث في عناصر المستودع'),
+  'es.fp.search.EA_VIEW': e('Search EA Views', 'البحث في عروض البنية'),
+  'es.fp.search.DESIGN_REVIEW': e('Search reviews', 'البحث في المراجعات'),
+  'es.fp.search.FINANCIAL_OPPORTUNITY': e('Search the savings register', 'البحث في سجل الوفورات'),
+  'es.fp.search.WORK_PACKAGE': e('Search work packages', 'البحث في حزم العمل'),
+  'es.fp.item.SAVED': e('assessment saved', 'تم حفظ التقييم'),
+  'es.fp.item.NOT_SAVED': e('no assessment saved yet', 'لم يُحفظ تقييم بعد'),
+  'es.fp.item.TRACED': e('linked', 'مرتبط'),
+  'es.fp.item.NOT_TRACED': e('not linked', 'غير مرتبط'),
+  'es.fp.item.ACTIVE': e('active', 'فعال'),
+  'es.fp.item.PLANNED': e('planned', 'مخطط'),
+  'es.fp.item.DEPRECATED': e('phasing out', 'قيد الإيقاف'),
+  'es.fp.item.RETIRED': e('retired', 'متوقف'),
+  'es.fp.item.RUNNING': e('running', 'قيد التنفيذ'),
+  'es.fp.item.READY': e('ready', 'جاهزة'),
+  'es.fp.item.APPROVED': e('approved', 'معتمد'),
+  'es.fp.item.FAILED': e('stopped', 'متوقفة'),
+  'es.fp.item.COMMITTED': e('committed', 'ملتزم بها'),
+  'es.fp.item.DELIVERED': e('delivered', 'منفذة'),
+  'es.fp.item.CANCELLED': e('cancelled', 'ملغاة'),
+  'es.fp.item.DISCOVERED': e('candidate', 'فرصة مرشحة'),
+  'es.fp.item.VALIDATED': e('validated', 'متحقق منها'),
+  'es.fp.item.IMPLEMENTED': e('implemented', 'منفذة'),
+  'es.fp.item.REALIZED': e('realized', 'محققة'),
+  'es.fp.item.DRAFT': e('draft', 'مسودة'),
+  'es.fp.item.CHARTER_APPROVED': e('charter approved', 'الميثاق معتمد'),
+  'es.fp.item.IN_PROGRESS': e('in progress', 'قيد التنفيذ'),
+  'es.fp.item.COMPLETED': e('completed', 'مكتملة'),
 }

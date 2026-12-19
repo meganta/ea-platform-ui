@@ -106,6 +106,17 @@ export interface JiraSync { enabled: boolean; projectKey: string; issueType: str
 export interface Settings { defaultSlaDays: number | null; jiraSync: JiraSync }
 export interface SyncInfo { provider: { system: string; configured: boolean; reason: string | null; baseUrl: string | null }; settings: JiraSync; requests: Record<string, number> }
 
+/** Change footprint: what a request's change reached across ArchMind (GET requests/:id/footprint). */
+export type FootprintStepKey = 'OBJECTS' | 'BASELINE_VIEW' | 'ASSESSMENT' | 'HEALTH' | 'PLAN' | 'REFERENCE' | 'ADM_CYCLE' | 'AFTER_VIEW' | 'SAVINGS' | 'CLOSED'
+export type FootprintStatus = 'DONE' | 'PARTIAL' | 'MISSING' | 'WAITING' | 'NOT_APPLICABLE'
+export type LinkKind = 'REPOSITORY_OBJECT' | 'EA_VIEW' | 'DESIGN_REVIEW' | 'FINANCIAL_OPPORTUNITY' | 'WORK_PACKAGE'
+export const FOOTPRINT_STEPS: FootprintStepKey[] = ['OBJECTS', 'BASELINE_VIEW', 'ASSESSMENT', 'HEALTH', 'PLAN', 'REFERENCE', 'ADM_CYCLE', 'AFTER_VIEW', 'SAVINGS', 'CLOSED']
+export const FOOTPRINT_STATUSES: FootprintStatus[] = ['DONE', 'PARTIAL', 'MISSING', 'WAITING', 'NOT_APPLICABLE']
+export interface FootprintItem { id: string; name: string; status?: string | null; detail?: string | null; linkId?: string; role?: string; hidden?: boolean }
+export interface FootprintStepResult { key: FootprintStepKey; status: FootprintStatus; done: number; total: number; items: FootprintItem[]; notApplicable: { reason: string; by: string; at: string } | null; ended?: boolean }
+export interface Footprint { requestId: string; number: string; canEdit: boolean; see: Record<LinkKind, boolean>; steps: FootprintStepKey[]; results: FootprintStepResult[]; applicable: number; complete: number; finished: boolean; domains: string[] }
+export interface LinkCandidate { id: string; name: string; detail: string | null; status: string | null }
+
 /** An error from the API, with the list of problems the server found (workflow checks, missing inputs). */
 export class ApiError extends Error {
   constructor(message: string, readonly problems: string[] = []) { super(message) }
@@ -175,6 +186,12 @@ export const easvcApi = {
   assign: (id: string, assigneeUserId: string | null) => call<RequestDetail>(`${S}/requests/${encodeURIComponent(id)}/assignee`, { method: 'PUT', body: JSON.stringify({ assigneeUserId }) }),
   rate: (id: string, rating: number, feedback: string) => call<RequestDetail>(`${S}/requests/${encodeURIComponent(id)}/rating`, { method: 'POST', body: JSON.stringify({ rating, feedback: feedback || undefined }) }),
   sync: (id: string) => call<RequestDetail>(`${S}/requests/${encodeURIComponent(id)}/sync`, { method: 'POST' }),
+  footprint: (id: string) => call<Footprint>(`${S}/requests/${encodeURIComponent(id)}/footprint`),
+  linkCandidates: (id: string, kind: LinkKind, search: string) => call<LinkCandidate[]>(`${S}/requests/${encodeURIComponent(id)}/link-candidates${qs({ kind, search })}`),
+  addLink: (id: string, body: { kind: LinkKind; refId: string; role?: 'BASELINE' | 'AFTER' }) => call<unknown>(`${S}/requests/${encodeURIComponent(id)}/links`, { method: 'POST', body: JSON.stringify(body) }),
+  removeLink: (id: string, linkId: string) => call<unknown>(`${S}/requests/${encodeURIComponent(id)}/links/${encodeURIComponent(linkId)}`, { method: 'DELETE' }),
+  markStep: (id: string, step: FootprintStepKey, notApplicable: boolean, reason?: string) =>
+    call<Footprint>(`${S}/requests/${encodeURIComponent(id)}/footprint/${step}`, { method: 'PUT', body: JSON.stringify({ notApplicable, reason }) }),
   summary: () => call<Summary>(`${S}/summary`),
   assignees: () => call<Array<{ id: string; name: string; nameAr: string | null; email: string }>>(`${S}/assignees`),
   syncStatus: () => call<SyncInfo>(`${S}/sync-status`),
