@@ -6,6 +6,7 @@ import { AC_DYNAMIC_KEYS, AC_TRANSLATIONS } from '../admcycles/admCyclesStrings'
 import { deliverableCoverage, stageRows } from '../admcycles/Overview'
 import { currentAndHistory } from '../admcycles/CycleTabs'
 import { tabHasContent, tabInCycle } from '../admcycles/Workspace'
+import { allYears, filterCycles, gapMatrix, moduleTotals, shade, timelineLayout } from '../admcycles/cyclesModel'
 
 let mockParams = new URLSearchParams()
 const mockSetParams = jest.fn((p: any) => { mockParams = new URLSearchParams(p) })
@@ -52,15 +53,44 @@ beforeEach(() => {
 })
 
 describe('AdmCyclesPage', () => {
-  it('lists cycles with their status, domains and deliverables', async () => {
-    api({ ...base, 'GET /adm-cycles': () => ok([{ ...cycle(), deliverables: 3, lastGenerated: '2026-12-10T08:00:00Z' }]) })
+  it('lists cycles with their status, domain, period and numbers, and filters them', async () => {
+    const f = (over: any = {}) => ({ start: '2026-01-01', end: '2026-06-30', initiatives: { total: 4, approved: 2, rejected: 1, high: 1, topScore: 81 }, gaps: { total: 7, byCategory: { IMPROVE_EXISTING: 2, PLANNED_IN_DT_ROADMAP: 1, NEW_INITIATIVE: 4 }, byDomain: { DATA: 7 } }, maturity: [{ domain: 'DATA', components: 3, assessed: 3, current: 2.3, target: 3.7 }], deliverables: { issued: 5, needed: 6 }, ...over })
+    api({ ...base, 'GET /adm-cycles': () => ok([
+      { ...cycle(), status: 'COMPLETED', deliverables: 3, lastGenerated: null, facts: f() },
+      { ...cycle(), id: 'c2', code: '2024-H1', name: 'Automate internal procedures and branch services', deliverables: 0, lastGenerated: null, facts: f({ start: '2024-01-01', end: '2024-05-30' }) },
+    ]) })
     render(<AdmCyclesPage />)
     expect(await screen.findByText(cycle().name)).toBeInTheDocument()
-    expect(screen.getByText('ac.status.DRAFT')).toBeInTheDocument()
-    expect(screen.getByText('ac.domain.DATA')).toBeInTheDocument()
-    expect(screen.getByText(/ac.deliverables_count: 3/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText(cycle().name))
-    expect(mockSetParams).toHaveBeenCalledWith({ cycle: 'c1' })
+    expect(screen.getAllByText('ac.status.COMPLETED').some(x => x.tagName === 'SPAN')).toBe(true)
+    expect(screen.getAllByText('ac.domain.DATA').length).toBe(2)
+    expect(screen.getByText('2026-01-01 – 2026-06-30')).toBeInTheDocument()
+    expect(screen.getAllByText('5/6').length).toBe(2)
+    fireEvent.change(screen.getByLabelText('ac.list.year'), { target: { value: '2024' } })
+    expect(screen.queryByText(cycle().name)).not.toBeInTheDocument()
+    expect(screen.getByText('1 / 2 ac.list.count')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.list.clear'))
+    fireEvent.change(screen.getByLabelText('ac.list.status'), { target: { value: 'COMPLETED' } })
+    fireEvent.change(screen.getByLabelText('ac.list.search'), { target: { value: 'automate' } })
+    expect(screen.getByText('ac.list.none')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.list.clear'))
+    fireEvent.click(screen.getByText('ac.list.view_timeline'))
+    fireEvent.click(screen.getByLabelText(/^2024-H1 Automate internal procedures/))
+    expect(mockSetParams).toHaveBeenCalledWith({ cycle: 'c2' })
+  })
+
+  it('shows the module dashboard: totals, timeline, maturity across cycles and gap closure', async () => {
+    mockParams = new URLSearchParams({ tab: 'dashboard' })
+    const facts = (cur: number) => ({ start: '2025-01-01', end: '2025-06-30', initiatives: { total: 3, approved: 2, rejected: 0, high: 1, topScore: 80 }, gaps: { total: 2, byCategory: { IMPROVE_EXISTING: 1, PLANNED_IN_DT_ROADMAP: 0, NEW_INITIATIVE: 1 }, byDomain: { DATA: 2 } }, maturity: [{ domain: 'DATA', components: 2, assessed: 2, current: cur, target: 4 }], deliverables: { issued: 6, needed: 6 } })
+    api({ ...base, 'GET /adm-cycles': () => ok([
+      { ...cycle(), status: 'COMPLETED', deliverables: 6, lastGenerated: null, facts: facts(2.5) },
+      { ...cycle(), id: 'c2', code: '2026-H1', status: 'COMPLETED', deliverables: 6, lastGenerated: null, facts: { ...facts(3.5), start: '2026-01-01', end: '2026-06-30' } },
+    ]) })
+    render(<AdmCyclesPage />)
+    expect(await screen.findByText('ac.dash.timeline')).toBeInTheDocument()
+    expect(screen.getByText('12/12')).toBeInTheDocument()
+    expect(screen.getByText('2.5')).toBeInTheDocument()
+    expect(screen.getByText('3.5')).toBeInTheDocument()
+    expect(screen.getByText(/ac.gapcat.NEW_INITIATIVE/).textContent).toMatch('2')
   })
 
   it('creates a cycle and shows the DGA problems the server refuses it for', async () => {
@@ -275,6 +305,69 @@ describe('AdmCyclesPage', () => {
     const charterCard = current.closest('section')!
     expect(charterCard.textContent).toMatch('ac.generate_draft')
     expect(screen.getAllByText('ac.generate').length).toBeGreaterThan(0) // deliverables with no original yet
+  })
+
+  it('ranks initiatives in a table that opens each one, and folds the method away', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const two = cycle({ content: { ...cycle().content, initiatives: [...cycle().content.initiatives, { ...cycle().content.initiatives[0], code: 'I02', name: 'Data lake' }] },
+      priority: [{ total: 87, band: 'HIGH', rank: 1, mandatory: false, scored: 6 }, { total: 66, band: 'MEDIUM', rank: 2, mandatory: false, scored: 6 }] })
+    api({ ...base, 'GET /adm-cycles/c1': () => ok(two) })
+    window.HTMLElement.prototype.scrollIntoView = jest.fn()
+    render(<AdmCyclesPage />)
+    fireEvent.click(await screen.findByText('ac.ws.initiatives'))
+    expect(await screen.findByText('ac.init.ranked')).toBeInTheDocument()
+    expect(screen.getByText('ac.sec.method').closest('details')).not.toBeNull()
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows[0].textContent).toMatch('#1')
+    expect(rows[1].textContent).toMatch('Data lake')
+    fireEvent.click(screen.getAllByText('Data lake')[0])
+    await waitFor(() => expect(screen.getAllByLabelText('ac.f.name').some((x: any) => x.value === 'Data lake')).toBe(true))
+  })
+
+  it('reads a domain as a summary strip and a maturity table, and gaps grouped by how they close', async () => {
+    mockParams = new URLSearchParams({ cycle: 'c1' })
+    const gaps = [{ domain: 'DATA', gap: 'No data catalogue', category: 'NEW_INITIATIVE', solution: 'Adopt a catalogue', impact: '', initiative: 'AIOps' }, { domain: 'DATA', gap: 'Manual quality checks', category: 'IMPROVE_EXISTING', solution: '', impact: '', initiative: '' }]
+    const done = cycle({ status: 'COMPLETED', stages: ['1', '2', '5', '6'], content: { ...cycle().content, gaps } })
+    api({ ...base, 'GET /adm-cycles/c1': () => ok(done), 'GET /adm-cycles/c1/deliverables': () => ok([]), 'GET /adm-cycles/c1/service-requests': () => ok([]) })
+    window.HTMLElement.prototype.scrollIntoView = jest.fn()
+    render(<AdmCyclesPage />)
+    expect(await screen.findByText('ac.ov.maturity')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByText('ac.domain.DATA').find(x => x.tagName === 'BUTTON')!)
+    expect(await screen.findByText('ac.dom.avg_maturity')).toBeInTheDocument()
+    expect(screen.getAllByText('3 → 4').length).toBeGreaterThan(0)
+    expect(screen.getByText('ac.dom.maturity_col')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('ac.ws.gaps'))
+    expect(await screen.findByText('ac.ov.gapmap')).toBeInTheDocument()
+    expect(screen.getByText('ac.gapcat.NEW_INITIATIVE')).toBeInTheDocument()
+    expect(screen.getByText('No data catalogue')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('AIOps'))
+    expect(await screen.findByText('ac.init.ranked')).toBeInTheDocument()
+  })
+})
+
+describe('ADM cycles list and chart rules', () => {
+  const s = (id: string, start: string, end: string | null, over: any = {}) => ({ ...cycle(), id, code: id, facts: { start, end, initiatives: { total: 2, approved: 1, rejected: 0, high: 0, topScore: null }, gaps: { total: 1, byCategory: { IMPROVE_EXISTING: 1, PLANNED_IN_DT_ROADMAP: 0, NEW_INITIATIVE: 0 }, byDomain: {} }, maturity: [], deliverables: { issued: 1, needed: 6 } }, ...over }) as any
+  it('filters by text, year touched and status, and lists years newest first', () => {
+    const list = [s('a', '2024-07-01', '2025-01-31'), s('b', '2026-01-01', null, { status: 'IN_PROGRESS', name: 'Data platform' })]
+    expect(filterCycles(list, { q: '', year: '2025', status: '' }).map(c => c.id)).toEqual(['a'])
+    expect(filterCycles(list, { q: 'platform', year: '', status: 'IN_PROGRESS' }).map(c => c.id)).toEqual(['b'])
+    expect(allYears(list)).toEqual([2026, 2025, 2024])
+  })
+  it('lays cycles out on whole years, open ones to today', () => {
+    const l = timelineLayout([s('a', '2024-01-01', '2024-07-01'), s('b', '2025-01-01', null)], '2025-07-02')
+    expect(l.years).toEqual([2024, 2025])
+    expect(l.bars[0].startPct).toBe(0)
+    expect(Math.round(l.bars[0].widthPct)).toBe(25)
+    expect(l.bars[1].open).toBe(true)
+    expect(Math.round(l.todayPct!)).toBe(75)
+  })
+  it('sums the module and builds the gap matrix', () => {
+    expect(moduleTotals([s('a', '2024-01-01', '2024-06-30', { status: 'COMPLETED' }), s('b', '2025-01-01', null, { status: 'IN_PROGRESS' })])).toMatchObject({ cycles: 2, completed: 1, running: 1, initiatives: 4, approved: 2, gaps: 2, issued: 2, needed: 12 })
+    const g = gapMatrix([{ domain: 'DATA', category: 'NEW_INITIATIVE' }, { domain: 'DATA', category: 'NEW_INITIATIVE' }, { domain: 'SECURITY', category: 'IMPROVE_EXISTING' }], ['DATA'])
+    expect(g.rows).toEqual(['DATA', 'SECURITY'])
+    expect(g.count('DATA', 'NEW_INITIATIVE')).toBe(2)
+    expect(g.max).toBe(2)
+    expect(shade(null, 5)).toBe(0)
   })
 })
 

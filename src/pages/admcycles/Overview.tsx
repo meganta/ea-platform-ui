@@ -4,7 +4,9 @@ import { Cycle, DeliverableFile, KINDS, Options, Rights, STAGES, admApi } from '
 import { GoalField, ScopeChoice } from './CreateCycle'
 import { ServiceRequestsCard } from './CycleTabs'
 import { ErrorBox, Ltr, SectionCard } from './shared'
-import type { TabProps, WsTab } from './Workspace'
+import type { TabProps } from './Workspace'
+import { GapHeatmap, MaturityBars, ScoreBars } from './Charts'
+import { domainMaturity } from './cyclesModel'
 
 export type StageState = 'DONE' | 'CURRENT' | 'UPCOMING' | 'OUTSIDE'
 export interface StageRow { stage: string; state: StageState; start: string; end: string }
@@ -37,7 +39,8 @@ export function deliverableCoverage(cycle: Pick<Cycle, 'domains'>, files: Delive
   return { issued: needed.filter(n => have.has(n)).length, needed: needed.length }
 }
 
-export function OverviewTab({ cycle, canEdit, t, rights, options, onChanged, onDeleted, onTab }: TabProps & { rights: Rights | null; options: Options | null; onChanged: (c: Cycle) => void; onDeleted: () => void; onTab: (t: WsTab) => void }) {
+export function OverviewTab({ cycle, canEdit, t, rights, options, onChanged, onDeleted, go }: TabProps & { rights: Rights | null; options: Options | null; onChanged: (c: Cycle) => void; onDeleted: () => void }) {
+  const onTab = (x: Parameters<NonNullable<TabProps['go']>>[0]) => go?.(x)
   const { isAR } = useLang()
   const [editing, setEditing] = useState(false)
   const [files, setFiles] = useState<DeliverableFile[] | null>(null)
@@ -106,22 +109,27 @@ export function OverviewTab({ cycle, canEdit, t, rights, options, onChanged, onD
         <div className="ac-muted ac-small">{t('ac.f.scenarioId')}: {scenario || t('ac.no_scenario')}</div>
       </section>
 
-      <section className="ac-card" aria-labelledby="ac-top-title">
-        <h3 id="ac-top-title" className="ac-card-title">{t('ac.ov.top')}</h3>
-        {!top.length ? <p className="ac-muted">{t('ac.ov.top_none')}</p> : (
-          <ol className="ac-top">
-            {top.map(({ x, p }) => (
-              <li key={x.code + x.name}>
-                <span className="ac-top-rank">#{p!.rank}</span>
-                <Ltr className="ac-code">{x.code}</Ltr>
-                <span className="ac-top-name" dir="auto">{x.name}</span>
-                <span className="ac-init-score">{p!.band ? t(`ac.priority.${p!.band}`) : ''}{p!.total !== null ? ` · ${p!.total}/100` : ''}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {inits.length > 0 && <button type="button" className="ac-btn ac-btn-link" onClick={() => onTab('initiatives')}>{t('ac.ov.all_initiatives')}</button>}
-      </section>
+      <div className="ac-grid ac-grid-2">
+        <section className="ac-card" aria-labelledby="ac-top-title">
+          <h3 id="ac-top-title" className="ac-card-title">{t('ac.ov.top')}</h3>
+          {!top.length ? <p className="ac-muted">{t('ac.ov.top_none')}</p> : (
+            <ScoreBars t={t} limit={6} onOpen={k => go?.('initiatives', { initiative: Number(k) })}
+              rows={inits.map((x, i) => ({ key: String(i), rank: cycle.priority[i]?.rank ?? null, code: x.code, name: x.name, band: cycle.priority[i]?.band ?? null, total: cycle.priority[i]?.total ?? null, rejected: x.decision === 'REJECTED' }))} />
+          )}
+          {inits.length > 0 && <button type="button" className="ac-btn ac-btn-link" onClick={() => onTab('initiatives')}>{t('ac.ov.all_initiatives')}</button>}
+        </section>
+        <section className="ac-card" aria-labelledby="ac-mat-title">
+          <h3 id="ac-mat-title" className="ac-card-title">{t('ac.ov.maturity')}</h3>
+          <p className="ac-muted ac-small">{t('ac.ov.maturity_help')}</p>
+          <MaturityBars rows={domainMaturity(cycle.content, cycle.domains)} t={t} onDomain={d => go?.('domains', { domain: d })} />
+        </section>
+      </div>
+      {(cycle.content.gaps || []).length > 0 && (
+        <section className="ac-card" aria-labelledby="ac-gapmap-title">
+          <h3 id="ac-gapmap-title" className="ac-card-title">{t('ac.ov.gapmap')}</h3>
+          <GapHeatmap gaps={cycle.content.gaps} domains={cycle.domains} t={t} />
+        </section>
+      )}
 
       {canEdit && !editing && <div className="ac-actions"><button type="button" className="ac-btn" onClick={() => setEditing(true)}>{t('ac.ov.edit')}</button></div>}
       {canEdit && editing && <CycleCardEditor cycle={cycle} options={options} t={t} onSaved={c => { onChanged(c); setEditing(false) }} onCancel={() => setEditing(false)} />}

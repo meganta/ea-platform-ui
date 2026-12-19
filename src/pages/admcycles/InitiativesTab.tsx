@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { COMPLEXITY, CRITERIA, INIT_DECISIONS, Initiative, MANDATORY, PRIORITIES, admApi } from './admCyclesApi'
-import { ErrorBox, LinesEditor, ReadField, SectionCard, TextField } from './shared'
+import { ErrorBox, LinesEditor, Ltr, ReadField, SectionCard, TextField } from './shared'
 import type { TabProps } from './Workspace'
 
 const blank = (n: number): Initiative => ({
@@ -10,9 +10,11 @@ const blank = (n: number): Initiative => ({
 const HALF = /^\d{4}-H[12]$/
 
 /** Initiatives with the roadmap's prioritisation: mandatory check, six weighted criteria, rank (computed by the platform). */
-export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
+export default function InitiativesTab({ cycle, canEdit, save, t, focus }: TabProps) {
   const [list, setList] = useState<Initiative[]>(cycle.content.initiatives.map(i => ({ ...blank(0), ...i, mandatory: i.mandatory || {}, scores: i.scores || {} })))
-  const [open, setOpen] = useState<number | null>(list.length ? 0 : null)
+  const [open, setOpen] = useState<number | null>(focus?.initiative ?? (list.length ? 0 : null))
+  const show = (i: number) => { setOpen(i); setTimeout(() => document.getElementById(`in-card-${i}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0) }
+  useEffect(() => { if (focus?.initiative !== undefined) show(focus.initiative) }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
   const [note, setNote] = useState(cycle.content.prioritisation)
   const [err, setErr] = useState<unknown>(null)
   const set = (i: number, patch: Partial<Initiative>) => setList(l => l.map((x, k) => (k === i ? { ...x, ...patch } : x)))
@@ -28,13 +30,37 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
   const bad = list.filter(x => (x.start && !HALF.test(x.start)) || (x.end && !HALF.test(x.end)))
   return (
     <>
-      <SectionCard title={t('ac.sec.method')} canEdit={false} t={t}>
+      {list.length > 0 && (
+        <section className="ac-card" aria-labelledby="in-ranked">
+          <h3 id="in-ranked" className="ac-card-title">{t('ac.init.ranked')}</h3>
+          <div className="ac-table-wrap"><table className="ac-table ac-table-click">
+            <thead><tr>{['rank', 'code', 'name', 'priority', 'score', 'decision', 'period'].map(h => <th key={h} scope="col">{t(`ac.init.col.${h}`)}</th>)}</tr></thead>
+            <tbody>
+              {list.map((x, i) => ({ x, i, p: saved(i) }))
+                .sort((a, b) => (a.x.decision === 'REJECTED' ? 1 : 0) - (b.x.decision === 'REJECTED' ? 1 : 0) || (a.p?.rank ?? 999) - (b.p?.rank ?? 999))
+                .map(({ x, i, p }) => (
+                  <tr key={i} className={x.decision === 'REJECTED' ? 'ac-row-rejected' : ''} onClick={() => show(i)}>
+                    <td>{x.decision === 'REJECTED' || !p?.rank ? '–' : `#${p.rank}`}</td>
+                    <td><Ltr className="ac-code">{x.code}</Ltr></td>
+                    <td><button type="button" className="ac-btn ac-btn-link ac-td-link" onClick={e => { e.stopPropagation(); show(i) }}>{x.name || t('ac.unnamed')}</button></td>
+                    <td>{x.decision === 'REJECTED' ? '—' : p?.band ? <span className={`ac-badge ac-band-badge-${p.band}`}>{t(`ac.priority.${p.band}`)}</span> : t('ac.not_scored')}</td>
+                    <td className="ac-td-score">{p?.total != null ? <><span className="ac-sbar"><span className={`ac-sbar-fill ac-band-${x.decision === 'REJECTED' ? 'REJECTED' : p.band || 'NONE'}`} style={{ width: `${p.total}%` }} /></span> <Ltr>{`${p.total}`}</Ltr></> : '—'}</td>
+                    <td>{x.decision ? <span className={`ac-badge ${x.decision === 'REJECTED' ? 'ac-badge-rejected' : 'ac-badge-original'}`}>{t(`ac.decision.${x.decision}`)}</span> : <span className="ac-muted">{t('ac.decision.none')}</span>}</td>
+                    <td><Ltr>{[x.start, x.end].filter(Boolean).join(' – ') || '—'}</Ltr></td>
+                  </tr>
+                ))}
+            </tbody>
+          </table></div>
+        </section>
+      )}
+      <details className="ac-card ac-method">
+        <summary className="ac-card-title">{t('ac.sec.method')}</summary>
         <ol className="ac-list">
           <li>{t('ac.method.1')}<ul className="ac-list">{MANDATORY.map(m => <li key={m}>{t(`ac.mand.${m}`)}</li>)}</ul></li>
           <li>{t('ac.method.2')}<ul className="ac-list">{CRITERIA.map(c => <li key={c.key}>{t(`ac.crit.${c.key}`)} — {c.weight}</li>)}</ul></li>
           <li>{t('ac.method.3')}</li>
         </ol>
-      </SectionCard>
+      </details>
       <SectionCard title={t('ac.sec.initiatives')} help={t('ac.sec_help.initiatives')} canEdit={canEdit} t={t}
         onSave={async () => { if (bad.length) throw new Error(t('ac.bad_half')); await save('initiatives', list); await save('prioritisation', note) }}>
         {canEdit && <div className="ac-actions"><button type="button" className="ac-btn" onClick={() => { setList(l => [...l, blank(l.length + 1)]); setOpen(list.length) }}>+ {t('ac.add_initiative')}</button><button type="button" className="ac-btn" onClick={prefill}>{t('ac.prefill_initiatives')}</button></div>}
@@ -44,7 +70,7 @@ export default function InitiativesTab({ cycle, canEdit, save, t }: TabProps) {
           const p = saved(i)
           const id = `in-${i}`
           return (
-            <div key={i} className="ac-init">
+            <div key={i} id={`in-card-${i}`} className="ac-init">
               <button type="button" className="ac-init-head" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                 <span className="ac-code">{x.code}</span> <strong>{x.name || t('ac.unnamed')}</strong>
                 {x.decision === 'REJECTED' && <span className="ac-badge ac-badge-rejected">{t('ac.decision.REJECTED')}</span>}
