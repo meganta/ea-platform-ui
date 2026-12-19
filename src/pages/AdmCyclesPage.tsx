@@ -60,7 +60,7 @@ export default function AdmCyclesPage() {
                 <div className="ac-grid">
                   {cycles.map(c => (
                     <button key={c.id} type="button" className="ac-cycle" onClick={() => setParams({ cycle: c.id })}>
-                      <div className="ac-cycle-top"><span className="ac-code">{c.code}</span><span className={`ac-badge ac-st-${c.status}`}>{t(`ac.status.${c.status}`)}</span></div>
+                      <div className="ac-cycle-top"><bdi dir="ltr" className="ac-code">{c.code}</bdi><span className={`ac-badge ac-st-${c.status}`}>{t(`ac.status.${c.status}`)}</span></div>
                       <div className="ac-cycle-name">{c.name}</div>
                       <div className="ac-muted ac-small">{t('ac.f.eaGoal')}: {c.eaGoal}</div>
                       <div className="ac-chips">{c.domains.map(d => <span key={d} className="ac-chip">{t(`ac.domain.${d}`)}</span>)}</div>
