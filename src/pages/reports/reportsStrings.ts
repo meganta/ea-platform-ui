@@ -46,6 +46,8 @@ export const REPORTS_TRANSLATIONS: Record<string, Entry> = {
   'rep.cmp.v.NONE': e('No decision yet', 'بلا قرار بعد'),
   // requests
   'rep.req.number': e('Number', 'الرقم'),
+  'rep.sav.request': e('EA request', 'طلب البنية المؤسسية'),
+  'rep.sav.no_request_help': e('No EA Services request records this saving yet. Link it from the request\'s change footprint.', 'لا يوجد طلب خدمة بنية مؤسسية يسجل هذا الوفر بعد. اربطه من أثر التغيير في الطلب.'),
   'rep.req.service': e('Service', 'الخدمة'),
   'rep.req.unit': e('Requesting unit', 'الجهة الطالبة'),
   'rep.req.opened': e('Opened', 'تاريخ الفتح'),

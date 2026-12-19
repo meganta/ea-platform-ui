@@ -59,3 +59,7 @@
 @media(max-width:640px){.strategy-refresh .panel-actions{width:100%}.strategy-refresh .panel-actions label{flex:1 1 100%}}
 .strategy-refresh .kpi-template{margin-top:16px;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--navy-light)}.strategy-refresh .kpi-template h4{display:flex;align-items:center;margin:0 0 6px}.strategy-refresh .kpi-template .panel-actions{flex-wrap:wrap}.strategy-refresh .kpi-template-error{color:var(--danger,#c0392b);margin:4px 0}
 .strategy-refresh .kpi-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.strategy-refresh .kpi-source{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:4px}.strategy-refresh .kpi-source-line{color:var(--text-dim)}
+.strategy-refresh .kpi-source-form{display:flex;flex-direction:column;gap:6px;margin-top:6px;min-width:220px;max-width:360px}.strategy-refresh .kpi-source-form label{display:flex;flex-direction:column;gap:2px;font-size:12px}.strategy-refresh .kpi-source-actions{display:flex;gap:6px}
+.strategy-refresh .kpi-calculated{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--text-dim)}

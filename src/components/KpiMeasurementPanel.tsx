@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import HelpTip from './HelpTip'
 import KpiEvidenceDialog from './KpiEvidenceDialog'
+import KpiSourceEditor from './KpiSourceEditor'
+import { useLang } from '../contexts/LangContext'
 import KpiReportTemplateCard, { DECK_PERIODS } from './KpiReportTemplateCard'
 import { KpiFrequency, KpiReport, KpiReportTemplate, KpiUnit, TrackedKpi, alignmentApi } from '../lib/strategy-alignment'
 
@@ -19,6 +21,7 @@ function lastQuarter(today = new Date()) { const q = Math.floor(today.getMonth()
  * and produce monthly / quarterly / half-yearly / annual reports.
  */
 export default function KpiMeasurementPanel({ t, canEdit }: { t: T; canEdit: boolean }) {
+  const { isAR } = useLang()
   const thisYear = new Date().getFullYear()
   const [units, setUnits] = useState<KpiUnit[]>([])
   const [unitId, setUnitId] = useState('')
@@ -44,12 +47,17 @@ export default function KpiMeasurementPanel({ t, canEdit }: { t: T; canEdit: boo
     const m = k.measures[p]
     const count = (m?.evidence?.length || 0) + (m?.note ? 1 : 0)
     const id = `kpi-${k.id}-${p}`
+    const calc = k.calculated?.[p]
     return <div key={p} className={`kpi-period${status ? ` kpi-${status}` : ''}`} title={dueDate ? fill(t('strategy.kpi.due_on'), { date: dueDate }) : undefined}>
       <label htmlFor={id}>{t(`strategy.align.period.${p}`)}{status ? ` · ${t(`strategy.kpi.status.${status}`)}` : ''}</label>
       <div className="kpi-period-row">
-        <input id={id} aria-label={`${k.name} ${t(`strategy.align.period.${p}`)}`} defaultValue={m?.value || ''} disabled={!canEdit} onBlur={e => save(k, p, e.target.value)} />
+        <input key={`${id}-${m?.value || ''}`} id={id} aria-label={`${k.name} ${t(`strategy.align.period.${p}`)}`} defaultValue={m?.value || ''} disabled={!canEdit} onBlur={e => save(k, p, e.target.value)} />
         {(canEdit || count > 0) && <button className={`kpi-evidence-button${count ? ' has-evidence' : ''}`} aria-label={fill(t('strategy.kpi.evidence.open'), { name: k.name, period: t(`strategy.align.period.${p}`), count })} title={t('strategy.kpi.evidence.title')} onClick={() => setEvidenceFor({ kpiId: k.id, period: p })}>📎{count ? ` ${count}` : '+'}</button>}
       </div>
+      {calc && !m?.value && <div className="kpi-calculated" title={isAR ? calc.explanationAr : calc.explanationEn}>
+        <small>{fill(t('strategy.kpi.src.records_give'), { value: calc.value })}</small>
+        {canEdit && <button className="link-button" disabled={busy} aria-label={fill(t('strategy.kpi.src.use_label'), { name: k.name, period: t(`strategy.align.period.${p}`), value: calc.value })} onClick={() => act(() => alignmentApi.confirmCalculation(k.id, year, p))}>{t('strategy.kpi.src.use')}</button>}
+      </div>}
     </div>
   }
 
@@ -74,7 +82,7 @@ export default function KpiMeasurementPanel({ t, canEdit }: { t: T; canEdit: boo
         </tr></thead>
         <tbody>{kpis.map(k => <Fragment key={k.id}>
           <tr className={k.reported ? '' : 'kpi-muted'} data-testid={`kpi-${k.id}`}>
-            <td><strong>{k.name}</strong>{k.formula && <small className="kpi-formula">{k.formula}</small>}</td>
+            <td><strong>{k.name}</strong>{k.formula && <small className="kpi-formula">{k.formula}</small>}<KpiSourceEditor t={t} kpi={k} canEdit={canEdit} busy={busy} onSave={src => act(() => alignmentApi.tracking(k.id, { source: src }))} /></td>
             <td><input type="checkbox" aria-label={fill(t('strategy.kpi.reported_label'), { name: k.name })} checked={k.reported} disabled={!canEdit || busy} onChange={e => act(() => alignmentApi.tracking(k.id, { reported: e.target.checked }))} /></td>
             <td><select aria-label={fill(t('strategy.kpi.frequency_label'), { name: k.name })} value={k.frequency} disabled={!canEdit || busy} onChange={e => act(() => alignmentApi.tracking(k.id, { frequency: e.target.value as KpiFrequency }))}>{FREQUENCIES.map(f => <option key={f} value={f}>{t(`strategy.kpi.frequency.${f}`)}</option>)}</select></td>
             <td><input aria-label={fill(t('strategy.kpi.target_label'), { name: k.name })} defaultValue={k.target || ''} disabled={!canEdit} onBlur={e => { if (e.target.value !== (k.target || '')) act(() => alignmentApi.tracking(k.id, { target: e.target.value || null })) }} /></td>

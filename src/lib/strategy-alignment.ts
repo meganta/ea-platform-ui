@@ -23,7 +23,15 @@ export interface TrackedKpi {
   id: string; name: string; formula: string; polarity: string; repositoryFrequency: string | null; frequency: KpiFrequency; reported: boolean; target: string | null; unit: string | null
   measures: Record<string, KpiMeasure>
   schedule: Array<{ period: string; dueDate: string; status: 'RECORDED' | 'DUE' | 'OVERDUE' | 'UPCOMING' }>
+  /** Calculated from ArchMind records (null = entered by hand). */
+  source?: KpiSource | null
+  /** What the records give for each due period not yet recorded (confirmed by a person before it counts). */
+  calculated?: Record<string, { value: string; explanationEn: string; explanationAr: string; records: number }>
 }
+export type KpiSourceBasis = 'PERIOD' | 'YEAR_TO_DATE'
+export interface KpiSource { code: string; scope?: string | null; basis: KpiSourceBasis }
+export interface KpiSourceDef { code: string; nameEn: string; nameAr: string; unit: string; scope: 'SERVICE' | 'REVIEW_TYPE' | null; module: string }
+export interface KpiSourceCatalogue { sources: KpiSourceDef[]; services: Array<{ code: string; nameAr: string; nameEn: string }>; reviewTypes: string[]; bases: KpiSourceBasis[] }
 /** The organization's KPI report template, as the server read it (never a storage key). */
 export interface KpiReportTemplate { fileName: string; size: number; uploadedAt: string; check: { ok: boolean; slides: number; summarySlots: number; detailSlide: boolean; language: 'AR' | 'EN'; problems: string[] } }
 export interface KpiReport { year: number; period: string; measured: number; missing: number; rows: Array<{ id: string; name: string; formula: string; frequency: KpiFrequency; target: string; unit: string; value: string; derived: boolean; previous: string; trend: 'UP' | 'DOWN' | 'SAME' | ''; onTarget: boolean | null; status: 'MEASURED' | 'MISSING'; comments?: Array<{ period: string; text: string }>; evidence?: Array<{ id: string; period: string; kind: 'FILE' | 'LINK'; name: string; url?: string }> }> }
@@ -69,7 +77,9 @@ export const alignmentApi = {
   export: (year: number) => download(`/strategy-alignment/export?${q({ year })}`, `strategic-alignment-${year}.xlsx`),
   units: () => call<KpiUnit[]>('/strategy-alignment/kpis/units'),
   kpis: (unitId: string, year: number) => call<TrackedKpi[]>(`/strategy-alignment/kpis?${q({ unitId, year })}`),
-  tracking: (kpiId: string, body: { reported?: boolean; frequency?: KpiFrequency | null; target?: string | null; unit?: string | null }) => call(`/strategy-alignment/kpis/${encodeURIComponent(kpiId)}/tracking`, 'PUT', body),
+  sources: () => call<KpiSourceCatalogue>('/strategy-alignment/kpis/sources'),
+  confirmCalculation: (kpiId: string, year: number, period: string) => call<{ recorded: boolean; value: string; explanation: string; records: number }>(`/strategy-alignment/kpis/${encodeURIComponent(kpiId)}/calculate`, 'POST', { year, period }),
+  tracking: (kpiId: string, body: { reported?: boolean; frequency?: KpiFrequency | null; target?: string | null; unit?: string | null; source?: KpiSource | null }) => call(`/strategy-alignment/kpis/${encodeURIComponent(kpiId)}/tracking`, 'PUT', body),
   measure: (kpiId: string, year: number, period: string, value: string) => call(`/strategy-alignment/kpis/${encodeURIComponent(kpiId)}/measures`, 'POST', { year, period, value }),
   /** Saves a measure's comment only (its value is kept); an empty comment removes it. */
   comment: (kpiId: string, year: number, period: string, note: string) => call(`/strategy-alignment/kpis/${encodeURIComponent(kpiId)}/measures`, 'POST', { year, period, note }),

@@ -22,7 +22,7 @@ const SUMMARY = {
   costAvoidance: { POTENTIAL: bucket(0, 0), VALIDATED: bucket(0, 0), APPROVED: bucket(0, 0), IMPLEMENTED: bucket(30148000, 22) },
 }
 const OPPS = [
-  { id: 'o1', title: 'Reuse budgeting platform', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'IMPLEMENTED', costAvoidance: 2500000, netAnnualSaving: null, recordedAt: '2025-09-01T00:00:00Z', register: { savingSource: 'Strategic alignment' } },
+  { id: 'o1', title: 'Reuse budgeting platform', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'IMPLEMENTED', costAvoidance: 2500000, netAnnualSaving: null, recordedAt: '2025-09-01T00:00:00Z', register: { savingSource: 'Strategic alignment' }, serviceRequests: [{ id: 'r9', number: 'EAS-2025-0099' }] },
   { id: 'o2', title: 'Alteryx licence', sourceKind: 'SAVINGS_REGISTER', benefitType: 'COST_AVOIDANCE', status: 'REJECTED', costAvoidance: 900000, netAnnualSaving: null, recordedAt: '2025-03-01T00:00:00Z', register: null },
 ]
 const REVIEWS = [
@@ -128,5 +128,15 @@ describe('ReportsPage', () => {
     for (const k of ['gaps', 'risks', 'recommendations']) expect(REPORTS_TRANSLATIONS[`rep.cmp.${k}`]).toBeDefined()
     for (const v of Object.values(REPORTS_TRANSLATIONS)) expect(/[\u0600-\u06FF]/.test(v.AR)).toBe(true)
     for (const k of ['rep.cmp.v.APPROVED', 'rep.cmp.v.CONDITIONAL', 'rep.cmp.v.NOT_APPROVED', 'rep.cmp.v.NONE', 'rep.req.cat.OPEN', 'rep.req.cat.DONE', 'rep.req.cat.CLOSED', 'rep.tab.savings', 'rep.tab.compliance', 'rep.tab.requests']) expect(REPORTS_TRANSLATIONS[k]).toBeDefined()
+  })
+})
+
+describe('Savings linked to EA requests', () => {
+  it('shows the EA request behind each saving, opening the request, and puts it in the CSV', async () => {
+    render(<ReportsPage report="savings" />)
+    const table = await screen.findByTestId('rep-sav-table')
+    fireEvent.click(within(table).getByRole('button', { name: 'EAS-2025-0099' }))
+    expect(mockNav).toHaveBeenCalledWith('/ea-services?request=r9')
+    expect(within(table).getByTitle('rep.sav.no_request_help')).toHaveTextContent('—')
   })
 })

@@ -1,4 +1,5 @@
 import { ProcessPath } from './Procedures'
+import ChangeFootprint from './ChangeFootprint'
 import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import HelpTip from '../../components/HelpTip'
@@ -87,6 +88,8 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
           </ol>
         )}
       </section>
+
+      <ChangeFootprint requestId={r.id} key={`${r.id}-${r.status}`} />
 
       <section className="es-card">
         <h3>{t('es.detail.actions')}</h3>

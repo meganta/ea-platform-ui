@@ -336,7 +336,7 @@ describe('EA Services strings', () => {
   })
 
   it('every static key the pages use has EN and Arabic', () => {
-    const files = ['../EaServicesPage.tsx', '../easervices/Catalogue.tsx', '../easervices/RequestForm.tsx', '../easervices/RequestList.tsx', '../easervices/RequestDetail.tsx', '../easervices/Dashboard.tsx', '../easervices/SettingsPanel.tsx', '../easervices/shared.tsx', '../../components/Layout.tsx']
+    const files = ['../EaServicesPage.tsx', '../easervices/Catalogue.tsx', '../easervices/RequestForm.tsx', '../easervices/RequestList.tsx', '../easervices/RequestDetail.tsx', '../easervices/Dashboard.tsx', '../easervices/SettingsPanel.tsx', '../easervices/shared.tsx', '../easervices/ChangeFootprint.tsx', '../../components/Layout.tsx']
     const src = files.map(f => fs.readFileSync(path.resolve(__dirname, f), 'utf8')).join('\n')
     const keys = Array.from(new Set(Array.from(src.matchAll(/['"`]((?:es\.|nav\.easvc)[a-z_.]*)['"`]/g)).map(m => m[1]))).filter(k => !k.endsWith('.'))
     expect(keys.length).toBeGreaterThan(80)
