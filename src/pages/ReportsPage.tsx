@@ -11,6 +11,7 @@ import './repository/AssetProfile.css'
 import './reports/Reports.css'
 import { Panel, Hero, Donut, BarList, Columns, Timeline, Ring, COLORS, SERIES, Slice } from './reports/ReportVisuals'
 import { monthly, yearMonths, countBy, pct, avgDays, onTime, latest, compact } from './reports/reportsModel'
+import { reportOutline, monthItems, deckFileName, ReportDeckInput } from './reports/reportDeck'
 
 // Reports read the records of the modules that own them (Financial Value,
 // Design & RFP Reviews, EA Services); figures come from those modules' APIs.
@@ -32,6 +33,13 @@ function useApi() {
         if (!res.ok) throw new Error(String(res.status))
         const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(res.headers?.get?.('content-disposition') || '')?.[1]
         return { blob: await res.blob(), name: name ? decodeURIComponent(name) : null }
+      },
+      /** The report as a PowerPoint in the organization's template and style. */
+      deck: async (outline: unknown, fileName: string) => {
+        const res = await fetch(API + '/branding/decks/render', { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ outline, fileName }) })
+        if (!res.ok) throw new Error(String(res.status))
+        const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(res.headers?.get?.('content-disposition') || '')?.[1]
+        return { blob: await res.blob(), name: name ? decodeURIComponent(name) : `${fileName}.pptx` }
       },
     }
   }, [])
@@ -60,6 +68,25 @@ function State({ error, loading, t }: { error: string | null; loading: boolean; 
   return null
 }
 
+
+/** Downloads the report on screen as a PowerPoint (built from the same figures). */
+function DeckButton({ t, build, fileName, testId }: { t: T; build: () => ReportDeckInput; fileName: string; testId: string }) {
+  const api = useApi()
+  const [busy, setBusy] = useState(false); const [failed, setFailed] = useState(false)
+  const run = () => {
+    setBusy(true); setFailed(false)
+    api.deck(reportOutline(build()), fileName).then(r => save(r.blob, r.name)).catch(() => setFailed(true)).finally(() => setBusy(false))
+  }
+  return (
+    <span className="rep-deck">
+      <button type="button" className="ah-link-btn" data-testid={testId} onClick={run} disabled={busy}>⬇ {busy ? t('rep.deck_busy') : t('rep.deck')}</button>
+      <HelpTip text={t('rep.deck_help')} />
+      {failed && <span className="rep-deck-err" role="alert">{t('rep.deck_failed')}</span>}
+    </span>
+  )
+}
+const subtitleOf = (chips: string[], t: T) => (chips.length ? `${t('rep.filtered_by')} ${chips.join(' · ')}` : t('rep.deck_all'))
+const today = () => new Date().toISOString().slice(0, 10)
 
 const pickToggle = (set: (v: string) => void, cur: string) => (k: string) => set(cur === k ? '' : k)
 const pctText = (v: number | null) => (v === null ? '—' : `${v}%`)
@@ -118,6 +145,22 @@ function SavingsReport({ t, isAR }: { t: T; isAR: boolean }) {
         <div className="rep-actions">
           <button type="button" className="ah-link-btn" onClick={() => dl('/financial-value/reports/register.xlsx', 'opportunity-register.xlsx')}>⬇ {t('rep.sav.register')}</button>
           <button type="button" className="ah-link-btn" onClick={() => dl('/financial-value/reports/cost-avoidance.docx', 'cost-avoidance-report.docx')}>⬇ {t('rep.sav.avoid_doc')}</button>
+          {rows && <DeckButton t={t} testId="rep-sav-deck" fileName={deckFileName(t('rep.tab.savings'), year || today())} build={() => ({
+            title: t('rep.tab.savings'), isAR, subtitle: subtitleOf(chips, t), figuresTitle: t('rep.sav.hero'),
+            figures: [
+              { label: t(cashMode ? 'rep.sav.cash_impl' : 'rep.sav.avoid_impl'), value: money(total(achieved, metric), cur), note: t('rep.sav.hero_note').replace('{n}', String(achieved.length)) },
+              { label: t(cashMode ? 'rep.sav.cash_open' : 'rep.sav.avoid_open'), value: money(total(pipeline, metric), cur), note: t('rep.sav.n_opps').replace('{n}', String(pipeline.length)) },
+              { label: cashMode ? t('rep.sav.avoid_impl') : t('rep.sav.cash_impl'), value: money(total(achieved, cashMode ? ca : cash), cur) },
+              { label: t('rep.sav.realized'), value: money(total(shown, r => r.realizedAmount || 0), cur) },
+              { label: t('rep.sav.impl_rate'), value: pctText(pct(achieved.length, shown.length)) },
+            ],
+            charts: [
+              { title: t('rep.sav.by_stage'), valueTitle: t('rep.sav.opps'), items: stages.filter(x => x.value > 0).map(x => ({ label: x.label, value: x.value })) },
+              { title: t('rep.sav.by_source'), valueTitle: cur, items: bySource.map(x => ({ label: x.label, value: x.value })) },
+              { title: t(cashMode ? 'rep.sav.timeline_cash' : 'rep.sav.timeline'), valueTitle: cur, items: monthItems(buckets, isAR) },
+            ],
+            table: { title: t('rep.sav.milestones'), columns: [t('rep.title_col'), t('rep.date'), t('rep.sav.source'), t('rep.status'), t('rep.sav.value')], rows: latest(achieved, dateOf, 15).map(r => [r.title, day(dateOf(r)), sourceOf(r), t(`fv.status.${r.status}`), money(value(r), cur)]) },
+          })} />}
         </div>
       </div>
       <ActiveFilters chips={chips} t={t} onClear={clear} />
@@ -207,6 +250,22 @@ function ComplianceReport({ t, isAR }: { t: T; isAR: boolean }) {
         <Field id="rep-cmp-verdict" label={t('rep.cmp.verdict')}><select id="rep-cmp-verdict" className="form-input" value={verdict} onChange={e => setVerdict(e.target.value)}><option value="">{t('rep.all')}</option>{[...VERDICTS, 'NONE'].map(v => <option key={v} value={v}>{t(`rep.cmp.v.${v}`)}</option>)}</select></Field>
         <Field id="rep-cmp-type" label={t('rep.type')}><select id="rep-cmp-type" className="form-input" value={type} onChange={e => setType(e.target.value)}><option value="">{t('rep.all')}</option>{REVIEW_TYPES.map(v => <option key={v} value={v}>{t(`dr.type.${v}`)}</option>)}</select></Field>
         <Field id="rep-cmp-search" label={t('rep.search')}><input id="rep-cmp-search" className="form-input" value={search} onChange={e => setSearch(e.target.value)} /></Field>
+        {rows && <div className="rep-actions"><DeckButton t={t} testId="rep-cmp-deck" fileName={deckFileName(t('rep.tab.compliance'), year || today())} build={() => ({
+          title: t('rep.tab.compliance'), isAR, subtitle: subtitleOf(chips, t), figuresTitle: t('rep.cmp.hero'),
+          figures: [
+            { label: t('rep.cmp.total'), value: shown.length },
+            { label: t('rep.cmp.approval_rate'), value: pctText(pct(count('APPROVED'), decided)), note: t('rep.cmp.of_decided').replace('{n}', String(decided)) },
+            { label: t('rep.cmp.conditional_rate'), value: pctText(pct(count('CONDITIONAL'), decided)) },
+            ...VERDICTS.concat('NONE').map(v => ({ label: t(`rep.cmp.v.${v}`), value: count(v) })),
+            ...['gaps', 'risks', 'recommendations'].map(k => ({ label: t(`rep.cmp.${k}`), value: sumOf(k) })),
+          ],
+          charts: [
+            { title: t('rep.cmp.by_verdict'), valueTitle: t('rep.cmp.total'), items: verdicts.filter(x => x.value > 0).map(x => ({ label: x.label, value: x.value })) },
+            { title: t('rep.cmp.by_type'), valueTitle: t('rep.cmp.total'), items: byType.map(x => ({ label: x.label, value: x.value })) },
+            { title: t('rep.cmp.timeline'), valueTitle: t('rep.cmp.total'), items: monthItems(buckets, isAR) },
+          ],
+          table: { title: t('rep.cmp.milestones'), columns: [t('rep.title_col'), t('rep.type'), t('rep.date'), t('rep.cmp.verdict')], rows: latest(shown, r => r.createdAt, 15).map(r => [r.title, t(`dr.type.${r.reviewType}`), day(r.createdAt), t(`rep.cmp.v.${vOf(r)}`)]) },
+        })} /></div>}
       </div>
       <ActiveFilters chips={chips} t={t} onClear={clear} />
       <State error={error} loading={!rows && !error} t={t} />
@@ -313,6 +372,24 @@ function RequestsReport({ t, isAR }: { t: T; isAR: boolean }) {
         <Field id="rep-req-cat" label={t('rep.status')}><select id="rep-req-cat" className="form-input" value={cat} onChange={e => setCat(e.target.value)}><option value="">{t('rep.all')}</option>{CATS.map(c => <option key={c} value={c}>{t(`rep.req.cat.${c}`)}</option>)}</select></Field>
         <Field id="rep-req-search" label={t('rep.search')}><input id="rep-req-search" className="form-input" value={search} onChange={e => setSearch(e.target.value)} /></Field>
         <label className="rep-check" htmlFor="rep-req-overdue"><input id="rep-req-overdue" type="checkbox" checked={overdue} onChange={e => setOverdue(e.target.checked)} /> {t('rep.req.overdue_only')}</label>
+        {rows && <div className="rep-actions"><DeckButton t={t} testId="rep-req-deck" fileName={deckFileName(t('rep.tab.requests'), year || today())} build={() => ({
+          title: t('rep.tab.requests'), isAR, subtitle: subtitleOf(chips, t), figuresTitle: t('rep.req.hero'),
+          figures: [
+            { label: t('rep.req.total'), value: shown.length },
+            { label: t('rep.req.completion'), value: pctText(pct(done.length, shown.length)), note: t('rep.req.n_done').replace('{n}', String(done.length)) },
+            { label: t('rep.req.on_time'), value: pctText(ot.pct), note: t('rep.req.of_due').replace('{n}', String(ot.of)) },
+            { label: t('rep.req.avg_days'), value: avgDays(done, r => r.createdAt, r => r.completedAt) ?? '—', note: t('rep.req.days') },
+            { label: t('rep.req.open_now'), value: open.length },
+            { label: t('rep.req.overdue'), value: shown.filter(r => r.overdue).length },
+          ],
+          charts: [
+            { title: t('rep.req.by_status'), valueTitle: t('rep.req.total'), items: cats.filter(x => x.value > 0).map(x => ({ label: x.label, value: x.value })) },
+            { title: t('rep.req.by_service'), valueTitle: t('rep.req.total'), items: bySvc.map(x => ({ label: x.key, value: x.value })) },
+            { title: t('rep.req.by_unit'), valueTitle: t('rep.req.total'), items: byUnit.map(x => ({ label: x.label, value: x.value })) },
+            { title: t('rep.req.timeline'), valueTitle: t('rep.req.total'), items: monthItems(buckets, isAR) },
+          ],
+          table: { title: t('rep.req.milestones'), columns: [t('rep.req.number'), t('rep.title_col'), t('rep.req.service'), t('rep.req.unit'), t('rep.req.completed')], rows: latest(done, r => r.completedAt, 15).map(r => [r.number, r.title, svcName(r.service), unit(r), day(r.completedAt)]) },
+        })} /></div>}
       </div>
       <ActiveFilters chips={chips} t={t} onClear={clear} />
       <State error={error} loading={!rows && !error} t={t} />

@@ -140,3 +140,45 @@ describe('Savings linked to EA requests', () => {
     expect(within(table).getByTitle('rep.sav.no_request_help')).toHaveTextContent('—')
   })
 })
+
+describe('PowerPoint export', () => {
+  beforeAll(() => { (URL as any).createObjectURL = jest.fn(() => 'blob:x'); (URL as any).revokeObjectURL = jest.fn() })
+  const deckCall = () => (global.fetch as jest.Mock).mock.calls.find(c => String(c[0]).includes('/branding/decks/render'))
+  it.each([
+    ['savings', 'rep-sav-deck', 'rep-sav-table'],
+    ['compliance', 'rep-cmp-deck', 'rep-cmp-table'],
+    ['requests', 'rep-req-deck', 'rep-req-table'],
+  ] as const)('%s: posts an outline of the figures on screen', async (report, button, table) => {
+    render(<ReportsPage report={report} />)
+    await screen.findByTestId(table)
+    fireEvent.click(screen.getByTestId(button))
+    await waitFor(() => expect(deckCall()).toBeDefined())
+    const [, init] = deckCall()!
+    expect(init.method).toBe('POST')
+    const body = JSON.parse(init.body)
+    expect(body.outline.title).toBe(`rep.tab.${report}`)
+    expect(body.outline.slides[0].kind).toBe('FIELDS')
+    expect(body.outline.slides.some((s: any) => s.kind === 'CHART')).toBe(true)
+    expect(body.outline.slides.some((s: any) => s.kind === 'TABLE')).toBe(true)
+    expect(body.fileName).toContain(`rep.tab.${report}`)
+  })
+
+  it('keeps cost avoidance apart: the savings deck charts only the chosen value', async () => {
+    render(<ReportsPage report="savings" />)
+    await screen.findByTestId('rep-sav-table')
+    fireEvent.click(screen.getByTestId('rep-sav-deck'))
+    await waitFor(() => expect(deckCall()).toBeDefined())
+    const body = JSON.parse(deckCall()![1].body)
+    const sources = body.outline.slides.find((s: any) => s.title === 'rep.sav.by_source')
+    expect(sources?.chart.values ?? []).not.toContain(900000)
+  })
+
+  it('says so when the presentation could not be prepared', async () => {
+    const base = route()
+    global.fetch = jest.fn((url: string, init?: any) => (String(url).includes('/branding/decks/render') ? Promise.resolve({ ok: false, status: 500 }) : base(url, init))) as any
+    render(<ReportsPage report="compliance" />)
+    await screen.findByTestId('rep-cmp-table')
+    fireEvent.click(screen.getByTestId('rep-cmp-deck'))
+    expect(await screen.findByText('rep.deck_failed')).toBeInTheDocument()
+  })
+})
