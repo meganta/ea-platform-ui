@@ -68,7 +68,10 @@ export interface Content {
   charter: Charter; dataCollection: string[]; domains: Partial<Record<CycleDomain, DomainContent>>
   trends: Row[]; emergingTech: Row[]; gaps: Row[]; initiatives: Initiative[]; prioritisation: string
   changeImpact: Row[]; kpis: Row[]; feedback: { buildingBlocks: Row[]; attributes: Row[]; viewpoints: Row[] }
+  requirementStatus?: RequirementStatus[]
 }
+export const REQUIREMENT_STATUSES = ['APPROVED', 'IN_PROGRESS', 'MET', 'CHANGED', 'DEFERRED'] as const
+export interface RequirementStatus { requirement: string; status: string; requestIds: string[]; note: string }
 export interface Check { code: string; text: string }
 export interface Priority { total: number | null; band: string | null; rank: number | null; mandatory: boolean; scored: number; rejected?: boolean }
 export interface DomainMaturity { domain: string; components: number; assessed: number; current: number | null; target: number | null }

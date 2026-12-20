@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
-import { CurrentState, Charter, DECISIONS, DOMAINS, DomainContent, GAP_CATEGORIES, Options, Row, STAGES, admApi } from './admCyclesApi'
+import { CurrentState, Charter, DECISIONS, DOMAINS, DomainContent, GAP_CATEGORIES, LinkedRequest, Options, REQUIREMENT_STATUSES, RequirementStatus, Row, STAGES, admApi } from './admCyclesApi'
 import { Col, ErrorBox, LinesEditor, Ltr, ReadField, RowsEditor, SectionCard, TextField, fill } from './shared'
 import { CurrentStatePanel } from './CurrentStatePanel'
 import { GapHeatmap } from './Charts'
@@ -190,11 +190,39 @@ function RowsSection({ section, cols, title, help, p }: { section: 'trends' | 'e
   )
 }
 
+const fmt = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''))
+
+/** Stage 3 in the DGA kit's three steps: review current state results, benchmark, future design directions. */
 export function FutureTab(p: TabProps) {
+  const doms = p.cycle.domains.map(d => ({ d, c: p.cycle.content.domains[d] as DomainContent | undefined }))
+  const directions = doms.filter(x => (x.c?.futureDirections || []).length)
   return (
     <>
-      <RowsSection p={p} section="trends" title={p.t('ac.sec.trends')} help={p.t('ac.sec_help.trends')} cols={[{ key: 'axis' }, { key: 'finding', wide: true }, { key: 'source' }]} />
-      <RowsSection p={p} section="emergingTech" title={p.t('ac.sec.emergingTech')} cols={[{ key: 'technology' }, { key: 'useCase', wide: true }, { key: 'assessment', wide: true }]} />
+      <section className="ac-card" aria-labelledby="st-31">
+        <h3 id="st-31" className="ac-card-title">{p.t('ac.step.3.1')}</h3>
+        <p className="ac-muted">{p.t('ac.step_help.3.1')}</p>
+        {doms.some(x => (x.c?.observations || []).length || (x.c?.recommendations || []).length) ? (
+          <ul className="ac-list">{doms.map(({ d, c }) => (
+            <li key={d}>
+              <strong>{p.t(`ac.domain.${d}`)}</strong>: {fmt(p.t('ac.step.3.1.counts'), { o: (c?.observations || []).length, r: (c?.recommendations || []).length })}
+              {p.go && <> <button type="button" className="ac-btn ac-btn-link" onClick={() => p.go!('domains', { domain: d })}>{p.t('ac.step.open_domain')}</button></>}
+            </li>
+          ))}</ul>
+        ) : <p className="ac-muted">{p.t('ac.step.3.1.none')}</p>}
+      </section>
+      <RowsSection p={p} section="trends" title={p.t('ac.step.3.2')} help={p.t('ac.step_help.3.2')} cols={[{ key: 'axis' }, { key: 'finding', wide: true }, { key: 'source' }]} />
+      <RowsSection p={p} section="emergingTech" title={p.t('ac.step.3.3')} help={p.t('ac.step_help.3.3')} cols={[{ key: 'technology' }, { key: 'useCase', wide: true }, { key: 'assessment', wide: true }]} />
+      {directions.length > 0 && (
+        <section className="ac-card" aria-labelledby="st-33d">
+          <h3 id="st-33d" className="ac-card-title">{p.t('ac.step.3.3.domains')}</h3>
+          {directions.map(({ d, c }) => (
+            <div key={d}>
+              <h4 className="ac-sub">{p.t(`ac.domain.${d}`)}</h4>
+              <ul className="ac-list">{c!.futureDirections.map((x, i) => <li key={i} dir="auto">{x}</li>)}</ul>
+            </div>
+          ))}
+        </section>
+      )}
     </>
   )
 }
@@ -250,12 +278,102 @@ function GapGroups({ p, gaps }: { p: TabProps; gaps: Row[] }) {
   )
 }
 
+/** Rows for step 7.2: every approved requirement, then any tracked one the charter no longer lists. */
+export function requirementRows(charter: string[], tracked: RequirementStatus[]): RequirementStatus[] {
+  const byReq = new Map(tracked.map(r => [r.requirement, r]))
+  const rows = charter.filter(Boolean).map(req => byReq.get(req) || { requirement: req, status: '', requestIds: [], note: '' })
+  for (const r of tracked) if (!charter.includes(r.requirement)) rows.push(r)
+  return rows
+}
+
+function RequirementStatusCard({ p, editable }: { p: TabProps; editable: boolean }) {
+  const { t, cycle } = p
+  const [rows, setRows] = useState<RequirementStatus[]>(() => requirementRows(cycle.content.charter.requirements || [], cycle.content.requirementStatus || []))
+  const [known, setKnown] = useState<Record<string, LinkedRequest>>({})
+  const [open, setOpen] = useState<number | null>(null)
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<LinkedRequest[]>([])
+  useEffect(() => { admApi.serviceRequests(cycle.id).then(list => setKnown(Object.fromEntries(list.map(r => [r.id, r])))).catch(() => undefined) }, [cycle.id])
+  useEffect(() => {
+    if (open === null) return
+    const h = setTimeout(() => { admApi.serviceRequestCandidates(cycle.id, q).then(setFound).catch(() => setFound([])) }, 250)
+    return () => clearTimeout(h)
+  }, [open, q, cycle.id])
+  const upd = (i: number, patch: Partial<RequirementStatus>) => setRows(rs => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)))
+  const addReq = (i: number, r: LinkedRequest) => { setKnown(k => ({ ...k, [r.id]: r })); upd(i, { requestIds: [...new Set([...rows[i].requestIds, r.id])] }); setOpen(null); setQ('') }
+  const save = () => admApi.saveSection(cycle.id, 'requirementStatus', rows.filter(r => r.status || r.requestIds.length || r.note).map(r => ({ ...r, status: r.status || 'APPROVED' })))
+  const met = rows.filter(r => r.status === 'MET').length
+  return (
+    <SectionCard title={t('ac.step.7.2')} help={t('ac.step_help.7.2')} canEdit={editable} t={t} onSave={save}>
+      {cycle.status === 'COMPLETED' && editable && <p className="ac-hint">{t('ac.rs.closed_note')}</p>}
+      {rows.length === 0 ? <p className="ac-muted">{t('ac.step.7.1.none')}</p> : (
+        <>
+          <p className="ac-small">{fmt(t('ac.rs.summary'), { n: met, t: rows.length })}</p>
+          <ul className="ac-rs">{rows.map((r, i) => (
+            <li key={r.requirement} className="ac-rs-row">
+              <div dir="auto" className="ac-rs-req"><strong>{r.requirement}</strong></div>
+              <div className="ac-rs-fields">
+                <div className="form-group">
+                  <label htmlFor={`rs-st-${i}`} className="ac-label">{t('ac.rs.status')}</label>
+                  {editable ? (
+                    <select id={`rs-st-${i}`} className="form-input" value={r.status} onChange={e => upd(i, { status: e.target.value })}>
+                      <option value="">{t('ac.rs.not_tracked')}</option>
+                      {REQUIREMENT_STATUSES.map(s => <option key={s} value={s}>{t(`ac.rs.st.${s}`)}</option>)}
+                    </select>
+                  ) : <span id={`rs-st-${i}`} className={`ac-badge ac-rs-${r.status || 'NONE'}`}>{r.status ? t(`ac.rs.st.${r.status}`) : t('ac.rs.not_tracked')}</span>}
+                </div>
+                <div className="ac-rs-reqs">
+                  <span className="ac-label">{t('ac.rs.requests')}</span>
+                  {r.requestIds.length === 0 && <span className="ac-muted ac-small"> {t('ac.rs.no_requests')}</span>}
+                  <span className="ac-chips">{r.requestIds.map(id => {
+                    const k = known[id]
+                    return (
+                      <span key={id} className="ac-chip">
+                        <a href={`/ea-services?request=${encodeURIComponent(id)}`} dir="ltr">{k ? k.number : id.slice(0, 8)}</a>
+                        {k && <span className="ac-small"> {k.serviceCode}</span>}
+                        {editable && <button type="button" className="ac-btn ac-btn-link" aria-label={`${t('ac.remove')} ${k ? k.number : id}`} onClick={() => upd(i, { requestIds: r.requestIds.filter(x => x !== id) })}>×</button>}
+                      </span>
+                    )
+                  })}</span>
+                  {editable && (open === i ? (
+                    <div className="ac-rs-search">
+                      <label htmlFor={`rs-q-${i}`} className="ac-label">{t('ac.rs.search')}</label>
+                      <input id={`rs-q-${i}`} className="form-input" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+                      <ul className="ac-list">{found.filter(f => !r.requestIds.includes(f.id)).slice(0, 8).map(f => (
+                        <li key={f.id}><button type="button" className="ac-btn ac-btn-link" onClick={() => addReq(i, f)}><span dir="ltr">{f.number}</span> · {f.serviceCode} · <span dir="auto">{f.title}</span></button></li>
+                      ))}</ul>
+                    </div>
+                  ) : <button type="button" className="ac-btn ac-btn-link" onClick={() => { setOpen(i); setQ('') }}>{t('ac.rs.add_request')}</button>)}
+                </div>
+                {editable ? (
+                  <div className="form-group">
+                    <label htmlFor={`rs-n-${i}`} className="ac-label">{t('ac.rs.note')}</label>
+                    <input id={`rs-n-${i}`} className="form-input" value={r.note} onChange={e => upd(i, { note: e.target.value })} />
+                  </div>
+                ) : r.note ? <div className="ac-small" dir="auto"><span className="ac-label">{t('ac.rs.note')}: </span>{r.note}</div> : null}
+              </div>
+            </li>
+          ))}</ul>
+        </>
+      )}
+    </SectionCard>
+  )
+}
+
+/** Stage 7 in the DGA kit's steps: approved requirements, their status (linked to the EA requests tracker), change impact; then feedback and KPIs. */
 export function RequirementsTab(p: TabProps) {
   const [fb, setFb] = useState(p.cycle.content.feedback)
   const fcols: Col[] = [{ key: 'stakeholder' }, { key: 'item' }, { key: 'feedback', wide: true }]
+  const reqs = (p.cycle.content.charter.requirements || []).filter(Boolean)
   return (
     <>
-      <RowsSection p={p} section="changeImpact" title={p.t('ac.sec.changeImpact')} help={p.t('ac.sec_help.changeImpact')} cols={[{ key: 'requirement' }, { key: 'change', wide: true }, { key: 'impact', wide: true }]} />
+      <section className="ac-card" aria-labelledby="st-71">
+        <h3 id="st-71" className="ac-card-title">{p.t('ac.step.7.1')}</h3>
+        <p className="ac-muted">{p.t('ac.step_help.7.1')}</p>
+        {reqs.length ? <ol className="ac-list">{reqs.map((r, i) => <li key={i} dir="auto">{r}</li>)}</ol> : <p className="ac-muted">{p.t('ac.step.7.1.none')}</p>}
+      </section>
+      <RequirementStatusCard p={p} editable={p.cycle.canEdit} />
+      <RowsSection p={p} section="changeImpact" title={p.t('ac.step.7.3')} help={p.t('ac.step_help.7.3')} cols={[{ key: 'requirement' }, { key: 'change', wide: true }, { key: 'impact', wide: true }]} />
       <SectionCard title={p.t('ac.sec.feedback')} help={p.t('ac.sec_help.feedback')} canEdit={p.canEdit} t={p.t} onSave={() => p.save('feedback', fb)}>
         {(['buildingBlocks', 'attributes', 'viewpoints'] as const).map(g => (
           <div key={g}>

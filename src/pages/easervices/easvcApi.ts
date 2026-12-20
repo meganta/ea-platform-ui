@@ -91,7 +91,7 @@ export interface RequestDetail extends Omit<RequestRow, 'service' | 'syncStatus'
   workflowVersion: number; workflowOutdated: boolean; requesterUserId: string; assigneeUserId: string | null
   values: Record<string, string | number>; closedAt: string | null; satisfaction: number | null; feedback: string | null
   /** ADM cycles that record this request (the cycle owns the link). */
-  admCycles?: Array<{ id: string; code: string; name: string; status: string }>
+  admCycles?: Array<{ id: string; code: string; name: string; status: string; requirements?: Array<{ requirement: string; status: string }> }>
   sync: { status: SyncStatus; system: string | null; key: string | null; url: string | null; error: string | null; lastSyncedAt: string | null }
   path: PathStep[]; inputs: Array<WorkflowInput & { stepCode: string }>; actions: Action[]
   canComment: boolean; canAssign: boolean; canRate: boolean; canSync: boolean

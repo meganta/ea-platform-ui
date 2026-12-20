@@ -162,11 +162,13 @@ describe('EaServicesPage', () => {
     mockParams = new URLSearchParams({ tab: 'mine', request: 'r1' })
     api({
       'GET /ea-services/me': () => ok(RIGHTS_REQUESTER), 'GET /ea-services/catalogue': () => ok([service()]),
-      'GET /ea-services/requests/r1': () => ok(detail({ status: 'DONE', statusCategory: 'DONE', actions: [], canSync: false, canAssign: false, admCycles: [{ id: 'c1', code: '2025-02', name: 'Business maturity cycle', status: 'COMPLETED' }] })),
+      'GET /ea-services/requests/r1': () => ok(detail({ status: 'DONE', statusCategory: 'DONE', actions: [], canSync: false, canAssign: false, admCycles: [{ id: 'c1', code: '2025-02', name: 'Business maturity cycle', status: 'COMPLETED', requirements: [{ requirement: 'REQ-01 Automate EA services', status: 'MET' }] }] })),
     })
     render(<EaServicesPage />)
     expect(await screen.findByText('es.detail.adm_cycles')).toBeInTheDocument()
     expect(screen.getByText('2025-02 · Business maturity cycle')).toHaveAttribute('href', '/adm-cycles?cycle=c1')
+    expect(screen.getByText('REQ-01 Automate EA services')).toBeInTheDocument()
+    expect(screen.getByText(/ac\.rs\.st\.MET/)).toBeInTheDocument()
   })
 
   it('shows service level figures', async () => {

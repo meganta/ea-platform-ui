@@ -113,6 +113,7 @@ export const ES_TRANSLATIONS: Record<string, Entry> = {
   'es.detail.on_behalf': e('On behalf of', 'نيابة عن'),
   'es.detail.due': e('Due {date}', 'الاستحقاق {date}'),
   'es.detail.adm_cycles': e('ADM cycles', 'دورات تطوير البنية المؤسسية'),
+  'es.detail.serves_requirement': e('Cycle requirement', 'متطلب الدورة'),
   'es.detail.path': e('Progress', 'مراحل الطلب'),
   'es.detail.actions': e('Next step', 'الخطوة التالية'),
   'es.detail.no_actions': e('Nothing for you to do on this request now.', 'لا توجد خطوة مطلوبة منك على هذا الطلب حاليا.'),
