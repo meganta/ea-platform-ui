@@ -126,3 +126,5 @@ div.rv-bar-btn { cursor: default; }
   .rv-tl-item { grid-template-columns: 1fr; gap: 2px; }
   .rv-cols { height: 200px; }
 }
+.rep-deck { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.rep-deck-err { color: var(--danger, #b42318); font-size: 12px; }

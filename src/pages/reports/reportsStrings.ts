@@ -22,6 +22,11 @@ export const REPORTS_TRANSLATIONS: Record<string, Entry> = {
   'rep.title_col': e('Title', 'العنوان'),
   'rep.open': e('Open', 'فتح'),
   'rep.csv': e('Download CSV', 'تنزيل CSV'),
+  'rep.deck': e('PowerPoint', 'عرض PowerPoint'),
+  'rep.deck_busy': e('Preparing…', 'جار التجهيز…'),
+  'rep.deck_failed': e('The presentation could not be prepared.', 'تعذر تجهيز العرض.'),
+  'rep.deck_all': e('All records', 'جميع السجلات'),
+  'rep.deck_help': e('Downloads this report as a PowerPoint in your organization\'s template and presentation style: the headline figures, the breakdowns as charts and the latest records. It uses the filters on screen, so filter first to present one year, service or stage.', 'ينزّل هذا التقرير كعرض PowerPoint بقالب جهتك ونمط عروضها: الأرقام الرئيسية، والتوزيعات كرسوم بيانية، وأحدث السجلات. يعتمد على التصفية الظاهرة في الشاشة، فاختر التصفية أولا لعرض سنة أو خدمة أو مرحلة معينة.'),
   'rep.shown': e('{n} records', '{n} سجل'),
   // savings
   'rep.sav.benefit': e('Benefit', 'نوع المنفعة'),
