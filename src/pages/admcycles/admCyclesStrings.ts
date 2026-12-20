@@ -1,6 +1,6 @@
 // Tailored ADM cycles strings (EN/AR), merged into LangContext's TRANSLATIONS.
 // Arabic follows the organization's own deliverables and the National EA Methodology wording.
-import { REF_STATUSES, STATE_OUTCOMES, COMPLEXITY, CRITERIA, DECISIONS, DOMAINS, GAP_CATEGORIES, INIT_DECISIONS, KINDS, MANDATORY, PRIORITIES, STAGES, STATUSES } from './admCyclesApi'
+import { REQUIREMENT_STATUSES, REF_STATUSES, STATE_OUTCOMES, COMPLEXITY, CRITERIA, DECISIONS, DOMAINS, GAP_CATEGORIES, INIT_DECISIONS, KINDS, MANDATORY, PRIORITIES, STAGES, STATUSES } from './admCyclesApi'
 
 type Entry = { EN: string; AR: string }
 const e = (EN: string, AR: string): Entry => ({ EN, AR })
@@ -17,6 +17,7 @@ export const AC_DYNAMIC_KEYS: string[] = [
   ...COMPLEXITY.map(x => `ac.complexity.${x || 'none'}`), ...PRIORITIES.map(x => `ac.priority.${x}`), ...INIT_DECISIONS.map(x => `ac.decision.${x || 'none'}`), ...KINDS.map(x => `ac.kind.${x}`),
   ...MANDATORY.map(x => `ac.mand.${x}`), ...CRITERIA.map(x => `ac.crit.${x.key}`), ...['none', '0', '1', '2', '3', '4', '5'].map(x => `ac.maturity.${x}`),
   ...[1, 2, 3, 4, 5].map(x => `ac.scale.${x}`), ...['buildingBlocks', 'attributes', 'viewpoints'].map(x => `ac.fb.${x}`), ...AC_ACTIONS.map(x => `ac.action.${x}`), ...AC_IMPACT_SOURCES.map(x => `ac.impact.source.${x}`), ...['DONE', 'CURRENT', 'UPCOMING', 'OUTSIDE'].map(x => `ac.ov.state.${x}`), ...REF_STATUSES.map(x => `ac.cs.status.${x}`), ...STATE_OUTCOMES.map(x => `ac.cs.outcome.${x}`), ...['apply', 'component', 'status', 'implemented_by', 'maturity', 'outcome'].map(x => `ac.cs.col.${x}`),
+  ...REQUIREMENT_STATUSES.map(x => `ac.rs.st.${x}`),
 ]
 
 const F: Record<string, Entry> = {
@@ -302,5 +303,27 @@ export const AC_TRANSLATIONS: Record<string, Entry> = {
   'ac.cs.outcome.NOT_APPLICABLE': e('Not applicable: unchanged', 'لا ينطبق: دون تغيير'),
   'ac.cs.outcome.NOT_IN_REFERENCE': e('Not in the reference architecture', 'غير موجود في البنية المرجعية'),
   'ac.cs.outcome.ADDED': e('In the reference architecture, not in the cycle: add', 'في البنية المرجعية وليس في الدورة: يضاف'),
+  'ac.step.3.1': e('3.1 Review the current state results', '3.1 مراجعة نتائج الوضع الراهن'),
+  'ac.step_help.3.1': e('The current state observations and recommendations of each domain are the research axes for the benchmark.', 'ملاحظات وتوصيات الوضع الراهن لكل مجال هي محاور البحث في المقارنة المعيارية.'),
+  'ac.step.3.1.none': e('No current state observations or recommendations are recorded yet.', 'لا توجد ملاحظات او توصيات مسجلة للوضع الراهن حتى الان.'),
+  'ac.step.3.1.counts': e('{o} observations, {r} recommendations', '{o} ملاحظات، {r} توصيات'),
+  'ac.step.3.2': e('3.2 Similar practices and experiences (benchmark)', '3.2 دراسة الممارسات والتجارب المماثلة (المقارنة المعيارية)'),
+  'ac.step_help.3.2': e('Output: benchmark report. Per research axis, what a comparable organization or reference does, with its source. Leave empty when no study was done.', 'المخرج: تقرير المقارنة المعيارية. لكل محور بحث ما تفعله جهة مماثلة او مرجع معتمد مع المصدر. يترك فارغا اذا لم تتم دراسة.'),
+  'ac.step.3.3': e('3.3 Future design directions', '3.3 تحديد توجهات التصميم المستقبلي'),
+  'ac.step_help.3.3': e('Output: future design directions report. Emerging technologies assessed for the organization; each domain\'s future directions are recorded in its target state.', 'المخرج: تقرير توجهات التصميم المستقبلي. التقنيات الناشئة وتقييمها للجهة، وتوجهات كل مجال مسجلة في وضعه المستقبلي.'),
+  'ac.step.3.3.domains': e('Future directions by domain', 'التوجهات المستقبلية حسب المجال'),
+  'ac.step.open_domain': e('Open the domain', 'فتح المجال'),
+  'ac.step.7.1': e('7.1 Approved EA requirements', '7.1 اعتماد متطلبات البنية المؤسسية'),
+  'ac.step_help.7.1': e('The EA requirements approved with the cycle charter. They are edited in the charter.', 'متطلبات البنية المؤسسية المعتمدة مع ميثاق الدورة، وتعدل من الميثاق.'),
+  'ac.step.7.1.none': e('The charter lists no EA requirements.', 'لا يذكر الميثاق متطلبات للبنية المؤسسية.'),
+  'ac.step.7.2': e('7.2 Requirement status', '7.2 متابعة حالة المتطلبات'),
+  'ac.step_help.7.2': e('Output: requirement status. Each requirement with its status and the EA Services requests (tracker) that delivered or track it. Can be updated after the cycle closes.', 'المخرج: حالة المتطلبات. لكل متطلب حالته وطلبات خدمات البنية المؤسسية (التراكر) التي نفذته او تتابعه. يمكن تحديثها بعد اغلاق الدورة.'),
+  'ac.step.7.3': e('7.3 Change impact on requirements', '7.3 دراسة اثر التغيير على المتطلبات'),
+  'ac.step_help.7.3': e('Output: change impact study. How a change during the cycle affects an EA requirement.', 'المخرج: دراسة اثر التغيير. كيف يؤثر تغيير خلال الدورة على متطلب من متطلبات البنية المؤسسية.'),
+  'ac.rs.requirement': e('Requirement', 'المتطلب'), 'ac.rs.status': e('Status', 'الحالة'), 'ac.rs.requests': e('EA requests', 'طلبات البنية المؤسسية'), 'ac.rs.note': e('Note', 'ملاحظة'),
+  'ac.rs.add_request': e('Add a request', 'اضافة طلب'), 'ac.rs.search': e('Search by number or title', 'بحث بالرقم او العنوان'), 'ac.rs.no_requests': e('No request linked', 'لا يوجد طلب مرتبط'),
+  'ac.rs.not_tracked': e('Not tracked yet', 'لم تتابع بعد'), 'ac.rs.closed_note': e('The cycle is completed: only requirement status can be updated.', 'الدورة مكتملة: يمكن تحديث حالة المتطلبات فقط.'),
+  'ac.rs.summary': e('{n} of {t} requirements met', '{n} من {t} متطلبات تحققت'),
+  'ac.rs.st.APPROVED': e('Approved', 'معتمد'), 'ac.rs.st.IN_PROGRESS': e('In progress', 'قيد التنفيذ'), 'ac.rs.st.MET': e('Met', 'تحقق'), 'ac.rs.st.CHANGED': e('Changed', 'تغير'), 'ac.rs.st.DEFERRED': e('Deferred', 'مؤجل'),
   ...Object.fromEntries(Object.entries(F).map(([k, v]) => [`ac.f.${k}`, v])),
 }

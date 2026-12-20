@@ -275,3 +275,15 @@
 .ac-ref-PARTIALLY_ALIGNED, .ac-ref-DEVIATION { background: rgba(37, 99, 235, 0.14); color: var(--accent); }
 .ac-ref-GAP { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
 .ac-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Stage 7.2 requirement status */
+.ac-rs { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ac-rs-row { border: 1px solid var(--border, #e2e8f0); border-radius: 8px; padding: 10px 12px; }
+.ac-rs-req { margin-bottom: 6px; }
+.ac-rs-fields { display: grid; grid-template-columns: minmax(140px, 200px) 1fr minmax(160px, 1fr); gap: 10px; align-items: start; }
+.ac-rs-reqs .ac-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-inline-start: 4px; }
+.ac-rs-search { margin-top: 6px; }
+.ac-rs-MET { background: #dcfce7; color: #166534; }
+.ac-rs-IN_PROGRESS { background: #dbeafe; color: #1e40af; }
+.ac-rs-DEFERRED, .ac-rs-CHANGED { background: #fef3c7; color: #92400e; }
+@media (max-width: 900px) { .ac-rs-fields { grid-template-columns: 1fr; } }

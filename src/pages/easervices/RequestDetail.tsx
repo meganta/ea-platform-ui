@@ -159,7 +159,16 @@ export default function RequestDetail({ id, canAssign, onBack }: { id: string; c
             <div className="es-sync">
               <h4>{t('es.detail.adm_cycles')}</h4>
               <ul className="es-list">
-                {r.admCycles.map(c => <li key={c.id}><a href={`/adm-cycles?cycle=${encodeURIComponent(c.id)}`}>{c.code} · {c.name}</a></li>)}
+                {r.admCycles.map(c => (
+                  <li key={c.id}>
+                    <a href={`/adm-cycles?cycle=${encodeURIComponent(c.id)}`}>{c.code} · {c.name}</a>
+                    {!!c.requirements?.length && (
+                      <ul className="es-list es-dim">
+                        {c.requirements.map(q => <li key={q.requirement}><strong>{t('es.detail.serves_requirement')}: </strong><span dir="auto">{q.requirement}</span> · {t(`ac.rs.st.${q.status}`)}</li>)}
+                      </ul>
+                    )}
+                  </li>
+                ))}
               </ul>
             </div>
           )}
