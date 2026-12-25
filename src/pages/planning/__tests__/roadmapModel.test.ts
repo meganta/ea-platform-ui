@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { assignable, day, fill, insertByDate, measureCounts, move, stateLabel, stateStatus, warningText } from '../roadmapModel'
+import { assignable, day, fill, insertByDate, measureCounts, move, stateLabel, stateStatus, warningText, domainLanes, byType } from '../roadmapModel'
 import { ROADMAP_TRANSLATIONS } from '../roadmapStrings'
 
 const t = (k: string) => ROADMAP_TRANSLATIONS[k]?.EN ?? k
@@ -60,8 +60,36 @@ describe('roadmap strings', () => {
     }
   })
 
+  it('builds one lane per domain across the states after Current, in domain order', () => {
+    const states = [{ id: 'cur', label: 'CURRENT' as const }, { id: 't1', label: 'TRANSITION' as const }, { id: 'tgt', label: 'TARGET' as const }]
+    const base = { stateName: '', objectName: 'x', objectType: 'App', domainName: null, workPackageId: null, workPackageName: null, horizonDate: null, objectId: 'o' }
+    const items: any[] = [
+      { ...base, id: '1', kind: 'OBJECT', change: 'INTRODUCE', stateId: 't1', domain: 'TECHNOLOGY' },
+      { ...base, id: '2', kind: 'OBJECT', change: 'RETIRE', stateId: 'tgt', domain: 'BUSINESS', domainName: 'Business' },
+      { ...base, id: '3', kind: 'RELATIONSHIP', change: 'LINK_ADD', stateId: 'tgt', domain: 'BUSINESS' },
+      { ...base, id: '4', kind: 'OBJECT', change: 'MODIFY', stateId: 't1', domain: 'BUSINESS' },
+      { ...base, id: '5', kind: 'OBJECT', change: 'INTRODUCE', stateId: 'cur', domain: 'DATA' },
+      { ...base, id: '6', kind: 'OBJECT', change: 'INTRODUCE', stateId: 't1', domain: '' },
+    ]
+    const lanes = domainLanes(states, items)
+    expect(lanes.map(l => l.domain)).toEqual(['BUSINESS', 'TECHNOLOGY'])
+    expect(Object.keys(lanes[0].cells)).toEqual(['t1', 'tgt'])
+    expect(lanes[0].cells.tgt).toMatchObject({ links: 1, total: 2 })
+    expect(lanes[0].cells.tgt.retire.map(i => i.id)).toEqual(['2'])
+    expect(lanes[0].cells.t1.modify.length).toBe(1)
+    expect(lanes[0].total).toBe(3)
+    expect(lanes[1].cells.t1.introduce.length).toBe(1)
+  })
+
+  it('groups object changes by type, largest first', () => {
+    const mk = (id: string, objectType: string, objectName: string): any => ({ id, objectType, objectName })
+    const g = byType([mk('1', 'Service', 'b'), mk('2', 'App', 'z'), mk('3', 'App', 'a')])
+    expect(g.map(x => x.type)).toEqual(['App', 'Service'])
+    expect(g[0].items.map(i => i.objectName)).toEqual(['a', 'z'])
+  })
+
   it('every static roadmap.* key used in the code exists', () => {
-    const files = ['../ArchitectureRoadmap.tsx', '../RoadmapPanels.tsx', '../../../components/RoadmapContextPanels.tsx', '../../EaPlanningPage.tsx'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8'))
+    const files = ['../ArchitectureRoadmap.tsx', '../RoadmapPanels.tsx', '../../../components/RoadmapContextPanels.tsx', '../../EaPlanningPage.tsx', '../DomainRoadmap.tsx', '../PlanActivitiesPanel.tsx'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8'))
     const used = new Set(files.flatMap(src => [...src.matchAll(/t\('(roadmap\.[\w.]+)'\)/g)].map(m => m[1])))
     const missing = [...used].filter(k => !ROADMAP_TRANSLATIONS[k])
     expect(missing).toEqual([])
@@ -71,13 +99,16 @@ describe('roadmap strings', () => {
     const families: Record<string, string[]> = {
       'roadmap.change.': ['INTRODUCE', 'RETIRE', 'RESTORE', 'MODIFY', 'LINK_ADD', 'LINK_REMOVE'],
       'roadmap.warn.': ['LINE_BROKEN', 'STATE_NO_HORIZON', 'STATE_ORDER', 'STATE_OVERDUE', 'STATE_NOT_APPROVED', 'UNPLANNED_CHANGES', 'WP_NO_END_DATE', 'WP_OVERDUE', 'WP_AFTER_STATE', 'WP_EMPTY'],
+      'roadmap.dr.n_': ['add', 'retire', 'modify', 'links'],
+      'roadmap.dr.group_': ['add', 'retire', 'modify'],
+      'roadmap.pa.d.': ['BUSINESS', 'BENEFICIARY_EXPERIENCE', 'APPLICATIONS', 'DATA', 'TECHNOLOGY', 'SECURITY'],
       'roadmap.wp.status.': ['PLANNED', 'COMMITTED', 'DELIVERED', 'CANCELLED'],
       'roadmap.m.kind.': ['CAPABILITY_MATURITY', 'DOMAIN_MATURITY', 'REFERENCE_COVERAGE', 'KPI'],
       'roadmap.m.status.': ['MET', 'BELOW', 'NOT_MEASURED'],
       'roadmap.status.': ['DRAFT', 'APPROVED', 'ACHIEVED'],
       'roadmap.label.': ['CURRENT', 'TRANSITION', 'TARGET'],
       'roadmap.align.class.': ['RETIRING', 'PLANNED_NEW', 'CHANGING', 'STAYS'],
-      'roadmap.sub.': ['changes', 'packages', 'segments', 'measures', 'domains', 'asat'],
+      'roadmap.sub.': ['changes', 'packages', 'segments', 'measures', 'domains', 'asat', 'plan'],
       'roadmap.step.': ['ANNUAL', 'HALF_YEAR'],
     }
     for (const [prefix, keys] of Object.entries(families)) for (const k of keys) expect(ROADMAP_TRANSLATIONS[prefix + k]).toBeDefined()

@@ -87,7 +87,9 @@ describe('ArchitectureRoadmap', () => {
 
   it('assigns selected changes of one state to a planned work package', async () => {
     render(<ArchitectureRoadmap />)
-    await screen.findByText('Old CRM')
+    await screen.findByText('HRDF EA Roadmap')
+    fireEvent.click(screen.getByRole('tab', { name: 'roadmap.sub.changes' }))
+    await screen.findByLabelText('Old CRM')
     fireEvent.click(screen.getByLabelText('Old CRM'))
     fireEvent.change(await screen.findByLabelText('roadmap.changes.assign_to'), { target: { value: 'wp1' } })
     fireEvent.click(screen.getByText('roadmap.changes.assign'))
@@ -118,8 +120,31 @@ describe('ArchitectureRoadmap', () => {
     await screen.findByText('HRDF EA Roadmap')
     fireEvent.click(screen.getByRole('tab', { name: 'roadmap.sub.measures' }))
     expect(screen.getByText('roadmap.m.status.BELOW')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'roadmap.sub.domains' }))
-    expect(screen.getByRole('button', { name: 'Application' })).toBeInTheDocument()
+  })
+
+  it('opens on the roadmap by domain: domains across the line, then one domain per state', async () => {
+    render(<ArchitectureRoadmap />)
+    await screen.findByText('HRDF EA Roadmap')
+    expect(screen.getByRole('tab', { name: 'roadmap.sub.domains' })).toHaveAttribute('aria-selected', 'true')
+    // Overview matrix: one row per domain, a cell per state after Current.
+    const row = (await screen.findByRole('button', { name: 'Application' })).closest('tr')!
+    expect(row.querySelectorAll('td').length).toBe(3)
+    expect(row.textContent).toContain('roadmap.dr.n_add')
+    // One domain: its own timeline with the objects by change and their work package.
+    fireEvent.click(screen.getByRole('tab', { name: /Application/ }))
+    expect(await screen.findByText('roadmap.dr.domain_title')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New CRM' })).toHaveAttribute('href', '/repository?asset=a1')
+    expect(screen.getByText('roadmap.dr.group_retire')).toBeInTheDocument()
+    expect(screen.getByText('roadmap.dr.no_change')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('roadmap.dr.open_changes'))
+    await waitFor(() => expect(calls.some(c => c.url.includes('/architecture-roadmap/changes?') && c.url.includes('stateId=t1') && c.url.includes('domain=APP'))).toBe(true))
+  })
+
+  it('lists the EA plans\' activities in the Plan activities sub-tab', async () => {
+    render(<ArchitectureRoadmap />)
+    await screen.findByText('HRDF EA Roadmap')
+    fireEvent.click(screen.getByRole('tab', { name: 'roadmap.sub.plan' }))
+    await waitFor(() => expect(calls.some(c => c.url.includes('/ea-planning/roadmap'))).toBe(true))
   })
 
   it('says so without Roadmap.View and renders right-to-left in Arabic', async () => {

@@ -309,29 +309,6 @@ export function MeasuresPanel({ data, api, canManage, onChanged }: PanelProps) {
 }
 
 // ── By domain ──────────────────────────────────────────────────────────────
-export function DomainsPanel({ data, onShowChanges }: { data: any; onShowChanges: (domain: string) => void }) {
-  const { t } = useLang()
-  if (!data.domains.length) return <p className="rm-muted">{t('roadmap.d.empty')}</p>
-  return (
-    <div>
-      <p className="rm-sub" style={{ marginTop: 0 }}>{t('roadmap.d.help')}</p>
-      <div className="rm-table-wrap">
-        <table className="rm-table">
-          <thead><tr>{['domain', 'total', 'introduce', 'retire', 'modify', 'links', 'planned'].map(k => <th key={k} scope="col" className={k === 'domain' ? '' : 'num'}>{t(`roadmap.d.${k}`)}</th>)}</tr></thead>
-          <tbody>
-            {data.domains.map((d: any) => (
-              <tr key={d.domain}>
-                <th scope="row"><button type="button" className="btn btn-secondary btn-sm" onClick={() => onShowChanges(d.domain)}>{d.domainName || d.domain}</button></th>
-                <td className="num">{d.total}</td><td className="num">{d.introduce}</td><td className="num">{d.retire}</td><td className="num">{d.modify}</td><td className="num">{d.links}</td><td className="num">{d.planned}/{d.total}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
 // ── As at a date ───────────────────────────────────────────────────────────
 export function AsAtPanel({ api }: { api: RoadmapApi }) {
   const { t } = useLang()

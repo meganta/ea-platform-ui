@@ -65,6 +65,31 @@
 .rm-form .rm-wide { grid-column: 1 / -1 }
 .rm-warn-list { margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.6 }
 
+/* Roadmap by domain */
+.rm-dr { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.rm-dr-picker { display: flex; flex-wrap: wrap; gap: 6px }
+.rm-dr-pill { padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--navy); color: var(--text-dim); border: 1px solid var(--border) }
+.rm-dr-pill[aria-selected='true'] { background: var(--accent); color: var(--navy); border-color: var(--accent) }
+.rm-dr-count { font-variant-numeric: tabular-nums; opacity: .8; margin-inline-start: 4px }
+.rm-dr-matrix td { min-width: 120px }
+.rm-dr-colname { font-size: 12px; font-weight: 600; color: var(--text); text-transform: none; letter-spacing: 0; white-space: normal; max-width: 180px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.rm-dr-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; border-inline-start: 2px solid var(--border); padding-inline-start: 14px }
+.rm-dr-step { position: relative; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 12px 14px; background: var(--navy); border: 1px solid var(--border); border-radius: 8px }
+.rm-dr-step::before { content: ''; position: absolute; inset-inline-start: -22px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--navy-light) }
+.rm-dr-step.TARGET::before { background: var(--success) }
+.rm-dr-step.empty { opacity: .65 }
+.rm-dr-step.empty::before { background: var(--border) }
+.rm-dr-date { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px }
+.rm-dr-body { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.rm-dr-group-title { font-size: 12px; font-weight: 700; color: var(--text-dim) }
+.rm-dr-type { margin-top: 4px }
+.rm-dr-type-name { font-size: 12px; font-weight: 600 }
+.rm-dr-objects { margin: 4px 0 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.6; columns: 2 260px }
+.rm-dr-objects a { color: var(--text) }
+.rm-dr-objects.add li::marker { color: var(--success) }
+.rm-dr-objects.retire li::marker { color: var(--warning, var(--danger)) }
+[dir='rtl'] .rm-dr-colname { letter-spacing: 0 }
+
 /* Arabic letters must stay joined: no letter spacing or case transforms in RTL. */
 [dir='rtl'] .rm-tile-label, [dir='rtl'] .rm-state-kicker, [dir='rtl'] .rm-table thead th { letter-spacing: 0; text-transform: none }
 
@@ -75,4 +100,6 @@
   .rm-tiles, .rm-form { grid-template-columns: minmax(0, 1fr) }
   .rm-card { padding: 14px }
   .rm-state { flex-basis: 170px }
+  .rm-dr-step { grid-template-columns: minmax(0, 1fr); gap: 6px }
+  .rm-dr-objects { columns: 1 }
 }

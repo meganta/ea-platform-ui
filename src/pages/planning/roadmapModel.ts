@@ -94,3 +94,43 @@ export function measureCounts(measures: Array<{ status: string }>) {
 
 export const MEASURE_KINDS = ['DOMAIN_MATURITY', 'CAPABILITY_MATURITY', 'REFERENCE_COVERAGE', 'KPI'] as const
 export const STATUS_TONE: Record<string, string> = { ACHIEVED: 'good', APPROVED: 'info', DRAFT: 'muted', PLANNED: 'muted', COMMITTED: 'info', DELIVERED: 'good', CANCELLED: 'muted', MET: 'good', BELOW: 'warn', NOT_MEASURED: 'muted', RETIRING: 'warn', PLANNED_NEW: 'info', CHANGING: 'info', STAYS: 'muted' }
+
+/** Domain order on the domain roadmap: the six EA domains first, then any other domain by name. */
+export const DOMAIN_ORDER = ['BUSINESS', 'BENEFICIARY', 'DATA', 'APPLICATION', 'TECHNOLOGY', 'SECURITY']
+
+export interface DomainCell { introduce: ChangeItem[]; retire: ChangeItem[]; modify: ChangeItem[]; links: number; total: number }
+export interface DomainLane { domain: string; domainName: string; cells: Record<string, DomainCell>; total: number }
+
+const emptyCell = (): DomainCell => ({ introduce: [], retire: [], modify: [], links: 0, total: 0 })
+
+/**
+ * The roadmap per domain: one lane per domain with the changes it makes in
+ * each state of the line (states after Current, in line order). Only counts
+ * and sorts the register's items; a change with no domain is left out.
+ */
+export function domainLanes(states: Array<Pick<LineState, 'id' | 'label'>>, items: ChangeItem[]): DomainLane[] {
+  const ids = states.filter(s => s.label !== 'CURRENT').map(s => s.id)
+  const lanes = new Map<string, DomainLane>()
+  for (const i of items) {
+    if (!i.domain || !ids.includes(i.stateId)) continue
+    let lane = lanes.get(i.domain)
+    if (!lane) { lane = { domain: i.domain, domainName: i.domainName || i.domain, cells: Object.fromEntries(ids.map(id => [id, emptyCell()])), total: 0 }; lanes.set(i.domain, lane) }
+    const cell = lane.cells[i.stateId]
+    if (i.kind === 'RELATIONSHIP') cell.links += 1
+    else if (i.change === 'INTRODUCE' || i.change === 'RESTORE') cell.introduce.push(i)
+    else if (i.change === 'RETIRE' || i.change === 'REMOVE') cell.retire.push(i)
+    else cell.modify.push(i)
+    cell.total += 1
+    lane.total += 1
+  }
+  const rank = (d: string) => { const k = DOMAIN_ORDER.indexOf(d); return k < 0 ? DOMAIN_ORDER.length : k }
+  return [...lanes.values()].sort((a, b) => rank(a.domain) - rank(b.domain) || a.domainName.localeCompare(b.domainName))
+}
+
+/** Object changes grouped by object type, largest group first (names sorted inside). */
+export function byType(items: ChangeItem[]): Array<{ type: string; items: ChangeItem[] }> {
+  const m = new Map<string, ChangeItem[]>()
+  for (const i of items) m.set(i.objectType, [...(m.get(i.objectType) || []), i])
+  return [...m.entries()].map(([type, list]) => ({ type, items: [...list].sort((a, b) => a.objectName.localeCompare(b.objectName)) }))
+    .sort((a, b) => b.items.length - a.items.length || a.type.localeCompare(b.type))
+}

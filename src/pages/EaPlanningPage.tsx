@@ -4,6 +4,9 @@ import { useLang } from '../contexts/LangContext'
 import { useAuth } from '../contexts/AuthContext'
 import PlansList from './planning/PlansList'
 import ArchitectureRoadmap from './planning/ArchitectureRoadmap'
+import PlanActivitiesPanel from './planning/PlanActivitiesPanel'
+import { makeRoadmapApi } from './planning/roadmapModel'
+import './planning/Roadmap.css'
 import PlanLibrary, { PlanDocumentsCard, PlanTimeline } from './planning/PlanLibrary'
 import { ACTIVITY_STATUSES, longDate } from './planning/planLibraryModel'
 
@@ -49,13 +52,15 @@ export default function EaPlanningPage() {
   const { t } = useLang()
   const { hasPermission } = useAuth()
   const canTarget = hasPermission('Roadmap.View')
-  // ?tab=target opens the enterprise roadmap directly (dashboard, Architecture Health and Copilot link here).
+  // One Roadmap tab: the enterprise architecture roadmap (line of change, per-domain roadmap, plan activities).
+  // ?tab=roadmap and the older ?tab=target (dashboard, Architecture Health and Copilot links) both open it.
   // ?tab=library opens the plans & reports library.
-  const [tab, setTab] = useState<'dashboard'|'library'|'plans'|'roadmap'|'target'>(() => {
+  const [tab, setTab] = useState<'dashboard'|'library'|'plans'|'roadmap'>(() => {
     const q = new URLSearchParams(window.location.search).get('tab')
-    if (canTarget && q === 'target') return 'target'
+    if (q === 'target' || q === 'roadmap') return 'roadmap'
     return q === 'library' ? 'library' : 'dashboard'
   })
+  const planApi = useMemo(() => makeRoadmapApi(), [])
   const [dashboard, setDashboard] = useState<any>(null)
   const [planTypes, setPlanTypes] = useState<any[]>([])
   const [selected, setSelected] = useState<any>(null)
@@ -82,64 +87,15 @@ export default function EaPlanningPage() {
       <div style={S.tabs}>
         <button style={S.tab(tab === 'dashboard')} onClick={() => setTab('dashboard')}>📊 Dashboard</button>
         <button style={S.tab(tab === 'library')} onClick={() => setTab('library')}>{t('planlib.tab')}</button>
-        {canTarget && <button style={S.tab(tab === 'target')} onClick={() => setTab('target')}>{t('roadmap.tab')}</button>}
+        <button style={S.tab(tab === 'roadmap')} onClick={() => setTab('roadmap')}>{t('roadmap.tab')}</button>
         <button style={S.tab(tab === 'plans')} onClick={() => setTab('plans')}>📋 All Plans</button>
-        <button style={S.tab(tab === 'roadmap')} onClick={() => setTab('roadmap')}>{t('planning.tab_roadmap')}</button>
       </div>
       <div style={S.content}>
         {tab === 'dashboard' && <DashboardTab dashboard={dashboard} onOpenPlans={() => setTab('plans')} />}
         {tab === 'library' && <PlanLibrary onOpenPlan={openPlan} />}
         {tab === 'plans' && <PlansList api={api} onOpen={openPlan} />}
-        {tab === 'roadmap' && <RoadmapTab api={api} t={t} />}
-        {tab === 'target' && <ArchitectureRoadmap />}
+        {tab === 'roadmap' && (canTarget ? <ArchitectureRoadmap /> : <PlanActivitiesPanel api={planApi} />)}
       </div>
-    </div>
-  )
-}
-
-// ── Roadmap ──────────────────────────────────────────────────────────────────
-function RoadmapTab({ api, t }: { api: any, t: (k: string) => string }) {
-  const [items, setItems] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [domain, setDomain] = useState('')
-
-  const load = useCallback(() => {
-    setLoading(true)
-    const q = domain ? `?domain=${encodeURIComponent(domain)}` : ''
-    api.get(`/ea-planning/roadmap${q}`).then((d: any) => setItems(Array.isArray(d?.items) ? d.items : [])).finally(() => setLoading(false))
-  }, [api, domain])
-  useEffect(() => { load() }, [load])
-
-  return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-        <div style={{ fontSize: 13, color: 'var(--text-dim)', display: 'flex', alignItems: 'center' }}>{t('planning.roadmap_filter_domain')}<HelpTip text={t('planning.roadmap_help')} /></div>
-        <select style={{ ...S.input, width: 200, marginBottom: 0 }} value={domain} onChange={e => setDomain(e.target.value)}>
-          <option value="">All</option>
-          {DOMAINS.map(d => <option key={d} value={d}>{d.replace('_', ' ')}</option>)}
-        </select>
-      </div>
-      {loading ? (
-        <div style={{ color: 'var(--text-dim)' }}>Loading…</div>
-      ) : items.length === 0 ? (
-        <div style={{ ...S.card, textAlign: 'center', color: 'var(--text-dim)', padding: 40 }}>{t('planning.roadmap_empty')}</div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {items.map((item: any, i: number) => (
-            <div key={i} style={{ ...S.card, marginBottom: 0, display: 'flex', alignItems: 'center', gap: 14 }}>
-              <span style={S.badge(item.itemType === 'activity' ? '#00b4d8' : '#9b59b6')}>{item.itemType === 'activity' ? t('repository.roadmap_activity') : t('repository.roadmap_deliverable')}</span>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{item.name}</div>
-                <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 3 }}>{item.assetName} ({item.assetType}) · {item.planName}</div>
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-dim)', textAlign: 'right' as const }}>
-                {item.periodLabel || '—'}
-                {item.periodStart && <div>{new Date(item.periodStart).toLocaleDateString()} → {item.periodEnd ? new Date(item.periodEnd).toLocaleDateString() : '?'}</div>}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }

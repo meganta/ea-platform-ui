@@ -3,12 +3,14 @@ import HelpTip from '../../components/HelpTip'
 import { useLang } from '../../contexts/LangContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { Chip } from './RoadmapChip'
-import { ChangesPanel, DomainsPanel, AsAtPanel, MeasuresPanel, SegmentsPanel, WorkPackagesPanel } from './RoadmapPanels'
+import { ChangesPanel, AsAtPanel, MeasuresPanel, SegmentsPanel, WorkPackagesPanel } from './RoadmapPanels'
 import { LineState, day, fill, insertByDate, makeRoadmapApi, measureCounts, move, stateLabel, stateStatus, STATUS_TONE, warningText } from './roadmapModel'
+import { DomainRoadmapPanel } from './DomainRoadmap'
+import PlanActivitiesPanel from './PlanActivitiesPanel'
 import './Roadmap.css'
 
-type Sub = 'changes' | 'packages' | 'segments' | 'measures' | 'domains' | 'asat'
-const SUBS: Sub[] = ['changes', 'packages', 'segments', 'measures', 'domains', 'asat']
+type Sub = 'domains' | 'changes' | 'packages' | 'segments' | 'measures' | 'asat' | 'plan'
+const SUBS: Sub[] = ['domains', 'changes', 'packages', 'segments', 'measures', 'asat', 'plan']
 
 /**
  * EA Planning > Target architecture: the enterprise roadmap. One line Current
@@ -27,7 +29,7 @@ export default function ArchitectureRoadmap() {
   }), [hasPermission, user])
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState('')
-  const [sub, setSub] = useState<Sub>('changes')
+  const [sub, setSub] = useState<Sub>('domains')
   const [changeFilter, setChangeFilter] = useState<{ workPackageId?: string; stateId?: string; domain?: string }>({})
 
   const load = useCallback(() => {
@@ -88,8 +90,9 @@ export default function ArchitectureRoadmap() {
           {sub === 'packages' && <WorkPackagesPanel data={data} api={api} canManage={can.manage} canDeliver={can.deliver} onChanged={load} onShowChanges={workPackageId => showChanges({ workPackageId })} />}
           {sub === 'segments' && <SegmentsPanel data={data} api={api} canManage={can.manage} onChanged={load} />}
           {sub === 'measures' && <MeasuresPanel data={data} api={api} canManage={can.manage} onChanged={load} />}
-          {sub === 'domains' && <DomainsPanel data={data} onShowChanges={domain => showChanges({ domain })} />}
+          {sub === 'domains' && <DomainRoadmapPanel data={data} api={api} onShowChanges={f => showChanges(f)} />}
           {sub === 'asat' && <AsAtPanel api={api} />}
+          {sub === 'plan' && <PlanActivitiesPanel api={api} />}
         </div>
       </div>
     </div>
