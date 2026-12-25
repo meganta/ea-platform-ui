@@ -19,7 +19,9 @@ function mockFetch(routes: Record<string, any>) {
     for (const pattern of sortedPatterns) {
       if (url.includes(pattern)) {
         const value = typeof routes[pattern] === 'function' ? routes[pattern](url, options) : routes[pattern];
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(value) });
+        // Only the roadmap client reads text(); other routes keep json() alone, as before.
+        const text = pattern.startsWith('/ea-planning/roadmap') ? { text: () => Promise.resolve(JSON.stringify(value)) } : {};
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(value), ...text });
       }
     }
     return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
@@ -64,7 +66,7 @@ describe('EaPlanningPage - Dashboard and Plans list (baseline)', () => {
   });
 });
 
-describe('EaPlanningPage - Roadmap tab (repository-wide, via getRoadmapOverview)', () => {
+describe('EaPlanningPage - Roadmap tab without Roadmap.View: the plans\' activities', () => {
   it('loads and displays asset-linked roadmap items in one timeline', async () => {
     mockFetch({
       ...BASE_ROUTES,
@@ -74,7 +76,7 @@ describe('EaPlanningPage - Roadmap tab (repository-wide, via getRoadmapOverview)
     });
     render(<EaPlanningPage />);
     await screen.findByText('45%');
-    fireEvent.click(screen.getByText('planning.tab_roadmap'));
+    fireEvent.click(screen.getByText('roadmap.tab'));
     expect(await screen.findByText('Migrate Payments App')).toBeInTheDocument();
     expect(screen.getByText(/\(Application\)/)).toBeInTheDocument();
   });
@@ -83,25 +85,35 @@ describe('EaPlanningPage - Roadmap tab (repository-wide, via getRoadmapOverview)
     mockFetch({ ...BASE_ROUTES, '/ea-planning/roadmap': { items: [] } });
     render(<EaPlanningPage />);
     await screen.findByText('45%');
-    fireEvent.click(screen.getByText('planning.tab_roadmap'));
-    expect(await screen.findByText('planning.roadmap_empty')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('roadmap.tab'));
+    expect(await screen.findByText('roadmap.pa.empty')).toBeInTheDocument();
+  });
+
+  it('has one Roadmap tab, and the old ?tab=target link opens it', async () => {
+    mockFetch({ ...BASE_ROUTES, '/ea-planning/roadmap': { items: [] } });
+    window.history.pushState({}, '', '/ea-planning?tab=target');
+    render(<EaPlanningPage />);
+    expect(await screen.findByText('roadmap.pa.empty')).toBeInTheDocument();
+    expect(screen.getAllByText('roadmap.tab').length).toBe(1);
+    expect(screen.queryByText('planning.tab_roadmap')).not.toBeInTheDocument();
+    window.history.pushState({}, '', '/');
   });
 
   it('re-fetches with a domain filter when one is selected', async () => {
     const fetchSpy = jest.fn().mockImplementation((url: string) => {
-      if (url.includes('/ea-planning/roadmap?domain=APPLICATIONS')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ items: [] }) });
+      if (url.includes('/ea-planning/roadmap?domain=APPLICATIONS')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ items: [] }), text: () => Promise.resolve('{"items":[]}') });
       for (const [pattern, value] of Object.entries({ ...BASE_ROUTES, '/ea-planning/roadmap': { items: [] } })) {
-        if (url.includes(pattern)) return Promise.resolve({ ok: true, json: () => Promise.resolve(value) });
+        if (url.includes(pattern)) return Promise.resolve({ ok: true, json: () => Promise.resolve(value), text: () => Promise.resolve(JSON.stringify(value)) });
       }
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}), text: () => Promise.resolve('{}') });
     });
     global.fetch = fetchSpy as any;
     render(<EaPlanningPage />);
     await screen.findByText('45%');
-    fireEvent.click(screen.getByText('planning.tab_roadmap'));
-    await screen.findByText('planning.roadmap_empty');
-    fireEvent.change(screen.getByDisplayValue('All'), { target: { value: 'APPLICATIONS' } });
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/ea-planning/roadmap?domain=APPLICATIONS'), expect.anything()));
+    fireEvent.click(screen.getByText('roadmap.tab'));
+    await screen.findByText('roadmap.pa.empty');
+    fireEvent.change(screen.getByLabelText('roadmap.pa.domain'), { target: { value: 'APPLICATIONS' } });
+    await waitFor(() => expect(fetchSpy.mock.calls.some((c: any[]) => String(c[0]).includes('/ea-planning/roadmap?domain=APPLICATIONS'))).toBe(true));
   });
 });
 
