@@ -230,3 +230,19 @@ describe('EaPlanningPage - Plan Detail: activity/deliverable asset linking', () 
     ));
   });
 });
+
+describe('EaPlanningPage - ?plan= and the DGA outputs an activity prepares', () => {
+  afterEach(() => window.history.replaceState({}, '', '/'));
+  it('opens the plan named in ?plan= and shows each activity\'s owner, reviewer and DGA output links', async () => {
+    window.history.replaceState({}, '', '/ea-planning?plan=plan-1');
+    mockFetch({
+      '/ea-planning/dashboard': DASHBOARD, '/ea-planning/plan-types': PLAN_TYPES,
+      '/ea-planning/plans/plan-1': plan({ activities: [{ id: 'T03', name: 'Update the meta model document', owner: 'Ezz', reviewer: 'Rawabi', startDate: '2027-01-03', endDate: '2027-01-09', dgaCodes: ['DGA-13'] }] }),
+    });
+    render(<EaPlanningPage />);
+    await waitFor(() => expect(screen.getByText('DGA-13')).toBeInTheDocument());
+    expect(screen.getByText('DGA-13').closest('a')).toHaveAttribute('href', '/deliverables?output=DGA-13');
+    expect(screen.getByText(/Rawabi/)).toBeInTheDocument();
+    expect(screen.getByText(/2027-01-03 → 2027-01-09/)).toBeInTheDocument();
+  });
+});

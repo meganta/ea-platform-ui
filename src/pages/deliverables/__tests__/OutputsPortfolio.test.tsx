@@ -52,6 +52,32 @@ function route(handlers: Record<string, (init?: any) => any>) {
 beforeEach(() => { mockRole = 'ARCHITECT' })
 
 describe('OutputsPortfolio', () => {
+  it('shows the preparation plan from EA Planning in the list and on the output', async () => {
+    const planned = { ...portfolio, summary: { ...portfolio.summary, planned: 1, planOverdue: 1 },
+      outputs: portfolio.outputs.map(o => o.code === 'DGA-13' ? { ...o, plan: { activities: 1, open: 1, done: 0, overdue: 1, due: '2027-01-16', owners: ['Ezz'] } } : o) }
+    const act = { planId: 'p1', planName: 'Certificate plan', planNameAr: 'خطة الشهادة', planStatus: 'ACTIVE', activityId: 'T03', name: 'Update the meta model document', owner: 'Ezz', reviewer: 'Rawabi', start: '2027-01-03', end: '2027-01-16', status: 'PLANNED', overdue: true }
+    global.fetch = route({ '/ea-deliverables/outputs': () => ok(planned), '/ea-deliverables/outputs/DGA-13': () => ok({ ...detail, plan: [act] }) }) as any
+    const { unmount } = render(<OutputsPortfolio />)
+    await waitFor(() => expect(screen.getByTestId('output-DGA-13')).toHaveTextContent('Ezz'))
+    expect(screen.getByTestId('output-DGA-13')).toHaveTextContent('dout.plan.overdue')
+    expect(screen.getByTestId('output-DGA-12')).toHaveTextContent('dout.plan.none')
+    expect(screen.getByTestId('plan-line')).toBeInTheDocument()
+    unmount()
+    render(<OutputsPortfolio initialCode="DGA-13" />)
+    await waitFor(() => expect(screen.getByTestId('plan-activity')).toBeInTheDocument())
+    const row = screen.getByTestId('plan-activity')
+    expect(row).toHaveTextContent('Update the meta model document')
+    expect(row).toHaveTextContent('Rawabi')
+    expect(row).toHaveTextContent('2027-01-03 → 2027-01-16')
+    expect(screen.getByText('Certificate plan').closest('a')).toHaveAttribute('href', '/ea-planning?plan=p1')
+  })
+
+  it('says when no plan activity prepares an output', async () => {
+    global.fetch = route({ '/ea-deliverables/outputs/DGA-13': () => ok(detail) }) as any
+    render(<OutputsPortfolio initialCode="DGA-13" />)
+    await waitFor(() => expect(screen.getByText('dout.plan.empty')).toBeInTheDocument())
+  })
+
   it('lists the required documents with approval level, state, completeness and gaps', async () => {
     global.fetch = route({ '/ea-deliverables/outputs': () => ok(portfolio) }) as any
     render(<OutputsPortfolio />)
