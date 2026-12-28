@@ -141,3 +141,8 @@
   .sm-axes { grid-template-columns: 1fr; }
   .sm-levels { grid-template-columns: 1fr; }
 }
+
+/* Preparation plan (EA Planning activities that prepare an output) */
+.do-plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; color: var(--text-dim); font-size: 13px; }
+.do-plan-cell { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.do-plan-cell .do-badge { align-self: flex-start; }

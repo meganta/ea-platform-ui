@@ -71,6 +71,11 @@ export default function EaPlanningPage() {
   useEffect(() => { loadDashboard(); loadPlanTypes() }, [loadDashboard, loadPlanTypes])
 
   const openPlan = async (id: string) => { const full = await api.get(`/ea-planning/plans/${id}`); setSelected(full) }
+  // ?plan=<id> opens one plan directly (links from DGA Requirements).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('plan')
+    if (id) api.get(`/ea-planning/plans/${id}`).then((full: any) => { if (full?.id) setSelected(full) }).catch(() => undefined)
+  }, [api])
 
   if (selected) return <PlanDetail api={api} plan={selected} onBack={() => { setSelected(null); loadDashboard() }} onRefresh={() => openPlan(selected.id)} />
   if (creating) return <NewPlanWizard api={api} planTypes={planTypes} onCreated={(p: any) => { setCreating(false); loadDashboard(); openPlan(p.id) }} onCancel={() => setCreating(false)} />
@@ -460,7 +465,18 @@ function PlanDetail({ api, plan, onBack, onRefresh }: { api: any, plan: any, onB
                 <button style={{ ...S.btn('danger'), fontSize: 10, padding: '4px 8px' }} onClick={() => removeListItem('activities', i)}>✕</button>
               </> : <>
                 <span style={S.badge(PRIORITY_COLOR[a.priority] || '#7f8c8d')}>{a.priority || 'MEDIUM'}</span>
-                <div style={{ flex: 1 }}>{a.name}{a.timeframe ? ` (${a.timeframe})` : ''}{a.start ? ` · ${a.start}${a.end && a.end !== a.start ? ` → ${a.end}` : ''}` : ''}{a.description ? ` — ${a.description}` : ''}</div>
+                <div style={{ flex: 1 }}>
+                  {a.name}{a.timeframe ? ` (${a.timeframe})` : ''}
+                  {a.startDate ? <span dir="ltr">{` · ${a.startDate}${a.endDate && a.endDate !== a.startDate ? ` → ${a.endDate}` : ''}`}</span> : a.start ? ` · ${a.start}${a.end && a.end !== a.start ? ` → ${a.end}` : ''}` : ''}
+                  {a.description ? ` — ${a.description}` : ''}
+                  {(a.owner || a.reviewer) && <div className="pl-act-people">{a.owner && <span>{t('planlib.act_owner')}: {a.owner}</span>}{a.reviewer && <span>{t('planlib.act_reviewer')}: {a.reviewer}</span>}</div>}
+                  {Array.isArray(a.dgaCodes) && a.dgaCodes.length > 0 && (
+                    <div className="pl-act-dga" title={t('planlib.act_dga_help')}>
+                      <span>{t('planlib.act_dga')}:</span>
+                      {a.dgaCodes.map((c: string) => <a key={c} href={`/deliverables?output=${encodeURIComponent(c)}`} className="pl-dga-chip" dir="ltr">{c}</a>)}
+                    </div>
+                  )}
+                </div>
                 {a.status && <span className={`pl-status`} style={{ fontSize: 11 }}>{t(`planlib.act.${a.status}`)}</span>}
                 <AssetLinkControl item={a} field="activities" isPicking={pickingAssetFor?.field === 'activities' && pickingAssetFor?.itemId === a.id}
                   onStartPick={() => setPickingAssetFor({ field: 'activities', itemId: a.id })}

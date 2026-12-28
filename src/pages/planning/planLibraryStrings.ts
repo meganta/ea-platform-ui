@@ -98,4 +98,8 @@ export const PLAN_LIBRARY_TRANSLATIONS: Record<string, { EN: string; AR: string 
   'planlib.list.issued': { EN: 'issued {date}', AR: 'صدرت {date}' },
   'planlib.list.delete': { EN: 'Delete', AR: 'حذف' },
   'planlib.list.delete_confirm': { EN: 'Delete the plan "{name}"?', AR: 'حذف الخطة "{name}"؟' },
+  'planlib.act_owner': { EN: 'Owner', AR: 'المنفذ' },
+  'planlib.act_reviewer': { EN: 'Reviewer', AR: 'المراجع' },
+  'planlib.act_dga': { EN: 'DGA outputs', AR: 'مخرجات الهيئة' },
+  'planlib.act_dga_help': { EN: 'The required DGA outputs this activity prepares. Each opens the output in DGA Requirements, which shows this activity in its preparation plan.', AR: 'مخرجات هيئة الحكومة الرقمية التي يجهزها هذا النشاط. يفتح كل منها المخرج في متطلبات الهيئة، حيث يظهر هذا النشاط في خطة تجهيزه.' },
 }

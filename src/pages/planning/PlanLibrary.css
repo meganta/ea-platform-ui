@@ -123,3 +123,9 @@
   .pl-row-main { flex-basis: calc(100% - 60px); }
   .pl-row-progress { flex-direction: row; gap: 6px; }
 }
+
+/* Plan activity: people and the DGA outputs it prepares */
+.pl-act-people { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; color: var(--text-muted, #8a94a6); }
+.pl-act-dga { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; color: var(--text-muted, #8a94a6); }
+.pl-dga-chip { padding: 1px 8px; border-radius: 10px; border: 1px solid var(--accent, #2e75b6); color: var(--accent, #2e75b6); font-size: 11px; text-decoration: none; }
+.pl-dga-chip:hover { background: var(--accent, #2e75b6); color: #fff; }

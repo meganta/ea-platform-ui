@@ -79,9 +79,13 @@ export interface PortfolioOutput {
   latest: { id: string; version: string; status: string; issuedAt: string | null; createdAt: string; fileName: string; assessmentStatus: string; completeness: Completeness | null } | null
   approvedVersion: { id: string; version: string; approvedAt: string | null; approvedBy: string | null } | null
   gaps: OutputGap[]
+  plan?: PlanSummary | null
 }
+/** EA plan activities that prepare an output (from EA Planning, `dgaCodes`). */
+export interface PlannedActivity { planId: string; planName: string; planNameAr: string | null; planStatus: string; activityId: string | null; name: string; owner: string | null; reviewer: string | null; start: string | null; end: string | null; status: string; overdue: boolean }
+export interface PlanSummary { activities: number; open: number; done: number; overdue: number; due: string | null; owners: string[] }
 export type OutputKind = 'DOCUMENT' | 'PLAN' | 'REPORT'
-export interface Portfolio { outputs: PortfolioOutput[]; summary: { byKind?: Record<OutputKind, { total: number; approved: number; notStarted: number }>; total: number; approved: number; notStarted: number; inProgress: number; averageCompleteness: number | null } }
+export interface Portfolio { outputs: PortfolioOutput[]; summary: { byKind?: Record<OutputKind, { total: number; approved: number; notStarted: number }>; total: number; approved: number; notStarted: number; inProgress: number; averageCompleteness: number | null; planned?: number; planOverdue?: number } }
 export interface OutputSection extends Bilingual { key: string; source?: OutputSource }
 export interface DecidedSection { key: string; status: SectionStatus; pages: number[]; quote: string | null; note: string | null; basis: 'TEXT_CHECK' | 'AI' | 'PERSON' }
 export interface OutputVersion {
@@ -94,6 +98,7 @@ export interface OutputDetail {
   output: { code: string; no: number; ar: string; en: string; approval: string; approvalLabel: Bilingual; partialSource?: boolean; sections: OutputSection[]; sources: OutputSource[] }
   versions: OutputVersion[]
   gaps: OutputGap[]
+  plan?: PlannedActivity[]
 }
 
 /** An API error with the server's code (e.g. MINUTES_DO_NOT_NAME_DOCUMENT). */

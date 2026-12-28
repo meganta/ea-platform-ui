@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLang } from '../../contexts/LangContext'
 import { useAuth } from '../../contexts/AuthContext'
 import HelpTip from '../../components/HelpTip'
-import { ApiError, Completeness, DecidedSection, OutputDetail, OutputGap, OutputVersion, Portfolio, outputsApi } from './deliverablesApi'
+import { ApiError, Completeness, DecidedSection, OutputDetail, OutputGap, OutputVersion, PlanSummary, PlannedActivity, Portfolio, outputsApi } from './deliverablesApi'
 import { OUTPUT_KINDS, SECTION_STATUSES } from './outputsStrings'
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k) => String(vars[k] ?? ''))
@@ -48,6 +48,13 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
         <Tile label={t('dout.tile.not_started')} value={s.notStarted} tone="bad" />
         <Tile label={t('dout.tile.avg')} value={s.averageCompleteness === null ? '—' : `${s.averageCompleteness}%`} />
       </div>
+      {typeof s.planned === 'number' && (
+        <p className="do-plan-line" data-testid="plan-line">
+          {fill(t('dout.plan.line'), { n: s.planned, total: s.total })}
+          {s.planOverdue ? <span className="do-badge do-state-not_started">{fill(t('dout.plan.overdue_n'), { n: s.planOverdue })}</span> : null}
+          <HelpTip text={t('dout.plan.help')} />
+        </p>
+      )}
       {OUTPUT_KINDS.filter(k => data.outputs.some(o => (o.kind || 'DOCUMENT') === k)).map(kind => {
         const list = data.outputs.filter(o => (o.kind || 'DOCUMENT') === kind)
         const k = s.byKind?.[kind]
@@ -59,7 +66,7 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
           <thead>
             <tr>
               <th>{t('dout.col.no')}</th><th>{t('dout.col.document')}</th><th>{t('dout.col.approval')}</th><th>{t('dout.col.state')}</th>
-              <th>{t('dout.col.version')}</th><th>{t('dout.col.completeness')}</th><th>{t('dout.col.gaps')}</th><th><span className="sr-only">{t('dout.open')}</span></th>
+              <th>{t('dout.col.version')}</th><th>{t('dout.col.completeness')}</th><th>{t('dout.col.gaps')}</th><th>{t('dout.col.plan')}</th><th><span className="sr-only">{t('dout.open')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -72,6 +79,7 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
                 <td dir="ltr">{o.latest ? o.latest.version : '—'}{o.approvedVersion && o.approvedVersion.id !== o.latest?.id ? ` (✓ ${o.approvedVersion.version})` : ''}</td>
                 <td><Bar value={o.latest?.completeness?.overall ?? null} /></td>
                 <td>{o.gaps.length ? fill(t('dout.gaps_n'), { n: o.gaps.length }) : '✓'}</td>
+                <td><PlanCell p={o.plan} /></td>
                 <td><button type="button" className="btn btn-secondary btn-sm" onClick={() => setCode(o.code)}>{t('dout.open')}</button></td>
               </tr>
             ))}
@@ -82,6 +90,46 @@ export default function OutputsPortfolio({ initialCode }: { initialCode?: string
         )
       })}
     </div>
+  )
+}
+
+function PlanCell({ p }: { p?: PlanSummary | null }) {
+  const { t } = useLang()
+  if (!p) return <span className="do-dim">{t('dout.plan.none')}</span>
+  return (
+    <span className="do-plan-cell">
+      <span>{p.owners.join('، ') || '—'}</span>
+      {p.due && <span className="do-dim" dir="ltr">{fill(t('dout.plan.due'), { date: p.due })}</span>}
+      {p.overdue > 0 && <span className="do-badge do-state-not_started">{t('dout.plan.overdue')}</span>}
+    </span>
+  )
+}
+
+function PlanCard({ list }: { list: PlannedActivity[] }) {
+  const { t, isAR } = useLang()
+  return (
+    <section className="do-card" aria-labelledby="do-plan">
+      <h3 id="do-plan" className="do-h3">{t('dout.plan.title')} <HelpTip text={t('dout.plan.help')} /></h3>
+      {list.length === 0 ? <p className="do-dim">{t('dout.plan.empty')}</p> : (
+        <div className="do-table-wrap">
+          <table className="do-table">
+            <thead><tr><th>{t('dout.plan.activity')}</th><th>{t('dout.plan.owner')}</th><th>{t('dout.plan.reviewer')}</th><th>{t('dout.plan.dates')}</th><th>{t('dout.plan.status')}</th><th>{t('dout.plan.plan')}</th></tr></thead>
+            <tbody>
+              {list.map((a, i) => (
+                <tr key={`${a.planId}-${a.activityId || i}`} data-testid="plan-activity">
+                  <td>{a.name}</td>
+                  <td>{a.owner || '—'}</td>
+                  <td className="do-dim">{a.reviewer || '—'}</td>
+                  <td dir="ltr">{a.start || '—'}{a.end && a.end !== a.start ? ` → ${a.end}` : ''}</td>
+                  <td>{t(`planlib.act.${a.status}`)}{a.overdue && <span className="do-badge do-state-not_started">{t('dout.plan.overdue')}</span>}</td>
+                  <td><a className="dl-link" href={`/ea-planning?plan=${encodeURIComponent(a.planId)}`}>{isAR ? (a.planNameAr || a.planName) : a.planName}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -154,6 +202,8 @@ function OutputDetailView({ code, onBack }: { code: string; onBack: () => void }
         {latest?.completeness && <CompletenessLine c={latest.completeness} />}
       </div>
       {note && <div role="status" className={note.ok ? 'dl-ok' : 'dl-error'}>{note.text}</div>}
+
+      <PlanCard list={d.plan || []} />
 
       <section className="do-card" aria-labelledby="do-gaps">
         <h3 id="do-gaps" className="do-h3">{t('dout.gaps_title')} <HelpTip text={t('dout.gaps_help')} /></h3>
